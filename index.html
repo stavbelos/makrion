@@ -563,6 +563,8 @@ function updateVoiceWarn(){
   const w=$('#voiceWarn');
   if(!synth){w.hidden=false;w.textContent='הדפדפן הזה לא תומך בהקראה. כדאי לפתוח את האפליקציה ב-Chrome, ב-Edge או ב-Safari.';return}
   if(voices.length&&!heVoices().length){w.hidden=false;w.textContent='לא מצאתי קול עברי במכשיר הזה. באנדרואיד: הגדרות › המרת טקסט לדיבור › Google › התקנת עברית. במחשב: מומלץ דפדפן Edge, שיש בו קולות עבריים טבעיים.';return}
+  const hv=heVoices(),desk=!/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(desk&&hv.length&&!hv.some(v=>/natural|neural/i.test(v.name))&&!/Edg\//.test(navigator.userAgent)&&!store.get('edgeTipOff',false)){w.hidden=false;w.innerHTML='בדפדפן Edge יש קול אישה טבעי בעברית (Hila), עם הגייה טובה יותר מהקולות שיש כאן. כדאי לפתוח את מקריאון ב-Edge, שמותקן בכל מחשב Windows. <button class="btn o s" id="edgeTipOff" style="margin-inline-start:8px">הבנתי</button>';$('#edgeTipOff').onclick=()=>{store.set('edgeTipOff',true);w.hidden=true};return}
   w.hidden=true;
 }
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices;setTimeout(loadVoices,800)}
