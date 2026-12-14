@@ -251,7 +251,8 @@ footer{padding:18px 0 calc(18px + env(safe-area-inset-bottom));text-align:center
         <input class="in" id="title" placeholder="למשל: מבחן בהבנת הנקרא, כיתה ה׳" maxlength="120">
         <label class="f" for="text">הטקסט להקראה</label>
         <textarea class="in" id="text" placeholder="הדביקו כאן את המבחן או קטע הקריאה…"></textarea>
-        <div class="row" style="margin-top:8px"><button class="btn o s" id="fixRev">הטקסט מופיע הפוך? לתיקון</button></div>
+        <div class="row" style="margin-top:8px"><button class="btn s" id="autoNq">ניקוד אוטומטי</button><button class="btn o s" id="undoNq" hidden>ביטול הניקוד</button><button class="btn o s" id="fixRev">הטקסט מופיע הפוך? לתיקון</button></div>
+        <p class="hint" id="nqMsg">ניקוד אוטומטי עוזר לקול להגות נכון יותר. כדאי להשתמש בו עם הקול Hila בדפדפן Edge.</p>
       </div>
       <aside class="panel">
         <h3>חלוקה לשאלות</h3>
@@ -433,7 +434,7 @@ const HW=/[\u0590-\u05FFA-Za-z0-9"'׳״]+/g;
 const edgeQ=w=>w.replace(/^["'׳״]+|["'׳״]+$/g,'');
 let fixes=store.get('fix',{});
 function fixMap(){return Object.assign({},(cur&&cur.fix)||{},fixes)}
-function applyFix(s,m){m=m||fixMap();if(!Object.keys(m).length)return s;return s.replace(HW,w=>{if(Object.prototype.hasOwnProperty.call(m,w))return m[w];const c=edgeQ(w);if(c&&c!==w&&Object.prototype.hasOwnProperty.call(m,c))return w.replace(c,m[c]);return w})}
+function applyFix(s,m){m=m||fixMap();if(!Object.keys(m).length)return s;return s.replace(HW,w=>{if(Object.prototype.hasOwnProperty.call(m,w))return m[w];const c=edgeQ(w);if(c&&c!==w&&Object.prototype.hasOwnProperty.call(m,c))return w.replace(c,m[c]);const b=stripNq(c||w);if(b!==(c||w)&&Object.prototype.hasOwnProperty.call(m,b))return w.replace(c||w,m[b]);return w})}
 function speechText(s){
   s=applyFix(s);
   return s.replace(/_{2,}|\.{4,}|…{2,}|-{3,}/g,' , ').replace(/[•●▪*#|]/g,' ').replace(/\s+/g,' ').trim();
@@ -447,7 +448,7 @@ const b64u=b=>{let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.
 const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b};
 async function encodeExam(e){
   const all=Object.assign({},e.fix||{},fixes),f={};let nf=0;
-  for(const m of (e.text||'').matchAll(HW)){for(const w of [m[0],edgeQ(m[0])]){if(w&&Object.prototype.hasOwnProperty.call(all,w)&&!(w in f)){f[w]=all[w];nf++}}}
+  for(const m of (e.text||'').matchAll(HW)){for(const w of [m[0],edgeQ(m[0]),stripNq(edgeQ(m[0]))]){if(w&&Object.prototype.hasOwnProperty.call(all,w)&&!(w in f)){f[w]=all[w];nf++}}}
   const o={t:e.title,x:e.text,s:e.split};if(nf)o.f=f;
   const bytes=new TextEncoder().encode(JSON.stringify(o));
   if('CompressionStream' in window){try{const st=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u(new Uint8Array(await new Response(st).arrayBuffer()))}catch(err){}}
@@ -483,7 +484,7 @@ function openEditor(e){
   editing=e&&!e.sample&&!e.shared?e:null;
   $('#edHead').textContent=editing?'עריכת מבחן':'מבחן חדש';
   $('#title').value=e?e.title:'';$('#text').value=e?e.text:'';edSplit=e?e.split:'auto';
-  $('#delExam').hidden=!editing;$('#fileMsg').hidden=true;
+  $('#delExam').hidden=!editing;$('#fileMsg').hidden=true;nkPrev=null;$('#undoNq').hidden=true;$('#nqMsg').textContent='ניקוד אוטומטי עוזר לקול להגות נכון יותר. כדאי להשתמש בו עם הקול Hila בדפדפן Edge.';
   setSeg('#splitSeg',edSplit);renderParts();show('vEdit');
 }
 function setSeg(sel,v){$$(sel+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(v))))}
@@ -510,6 +511,86 @@ $('#saveListen').onclick=()=>{
   Object.assign(e,{title,text,split:edSplit,updated:Date.now()});store.set('exams',exams);openPlayer(e);toast('נשמר במכשיר');
 };
 $('#delExam').onclick=async()=>{if(!editing)return;if(!(await ask('למחוק את המבחן?','המבחן יימחק מהמכשיר הזה. קישורים שכבר נשלחו לתלמידים ימשיכו לעבוד.','מחיקה')))return;exams=exams.filter(x=>x!==editing);store.set('exams',exams);goHome();toast('נמחק')};
+
+/* ---------- automatic niqqud: Nakdimon model (MIT, Elazar Gershuni), runs in the browser ---------- */
+const NK_LET=["","H","O","5"," ","!","\"","'","(",")",",","-",".",":",";","?","א","ב","ג","ד","ה","ו","ז","ח","ט","י","ך","כ","ל","ם","מ","ן","נ","ס","ע","ף","פ","ץ","צ","ק","ר","ש","ת"];
+const NK_ID=new Map(NK_LET.map((c,i)=>[c,i]));
+const NK_NQ=["","ֿ","ְ","ֱ","ֲ","ֳ","ִ","ֵ","ֶ","ַ","ָ","ׇ","ֹ","ֻ","ּ"];
+const NK_DG=["","ֿ","ּ"], NK_SN=["","ֿ","ׁ","ׂ"];
+const NK_PASS=new Set(Array.from(' !"\'(),-.:;?אבגדהוזחטיךכלםמןנסעףפץצקרשת'));
+const NK_MAP=new Map([["\n"," "],["\t"," "],["־","-"],["‒","-"],["–","-"],["—","-"],["―","-"],["−","-"],["[","("],["]",")"],["´","'"],["‘","'"],["’","'"],["“","\""],["”","\""],["״","\""],["…",","],["ײ","H"],["װ","H"],["ױ","H"]]);
+const NK_STRIP=new Set(["ֽ","͏","‍","‎","‏","﻿"]);
+const NK_CD=new Set(Array.from('בגדהוזטיכלמנספצקשתךף')), NK_CS=new Set(['ש']), NK_CN=new Set(Array.from('אבגדהוזחטיכלמנסעפצקרשתךן'));
+const NK_RAFE='ֿ', NK_W=128, NK_OV=64;
+function nkNorm(c){if(NK_PASS.has(c))return c;if(NK_MAP.has(c))return NK_MAP.get(c);if(/^\p{Nd}$/u.test(c))return '5';return 'O'}
+function nkItems(t){
+  const ch=Array.from(t).filter(c=>!NK_STRIP.has(c)),out=[];let i=0;
+  while(i<ch.length){const l=ch[i++];out.push(l);const cp=l.codePointAt(0);
+    if(cp>=0x05D0&&cp<=0x05EA){while(i<ch.length){const m=ch[i].codePointAt(0);if(m===0x05BC||m===0x05C1||m===0x05C2||m===0x05BF||(m>=0x05B0&&m<=0x05BB))i++;else break}}}
+  return out;
+}
+function nkStarts(n){if(n<=NK_W)return[0];const s=[];for(let x=0;x<n-NK_W;x+=NK_W-NK_OV)s.push(x);s.push(n-NK_W);return s}
+function nkCuts(st,n){const c=[];for(let k=0;k<st.length-1;k++)c.push(Math.floor((st[k+1]+st[k]+NK_W)/2));c.push(n);return c}
+function nkArgmax(t,rows){ // t: {data,dims} with dims [rows,W,C]
+  const C=t.dims[t.dims.length-1],d=t.data,o=new Uint8Array(rows*NK_W);
+  for(let p=0;p<rows*NK_W;p++){let b=0,bv=d[p*C];for(let k=1;k<C;k++){if(d[p*C+k]>bv){bv=d[p*C+k];b=k}}o[p]=b}
+  return o;
+}
+async function nkDiacritize(text,run,prog){
+  const items=nkItems(text),n=items.length;if(!n)return '';
+  const ids=items.map(l=>NK_ID.get(nkNorm(l))),st=nkStarts(n),N=[],D=[],S=[],B=16;
+  for(let b=0;b<st.length;b+=B){
+    const rows=st.slice(b,b+B),inp=new Int32Array(rows.length*NK_W);
+    rows.forEach((s0,r)=>{for(let k=0;k<NK_W&&s0+k<n;k++)inp[r*NK_W+k]=ids[s0+k]});
+    const [tn,td,ts]=await run(inp,rows.length);
+    const an=nkArgmax(tn,rows.length),ad=nkArgmax(td,rows.length),as=nkArgmax(ts,rows.length);
+    rows.forEach((s0,r)=>{N.push(an.subarray(r*NK_W,(r+1)*NK_W));D.push(ad.subarray(r*NK_W,(r+1)*NK_W));S.push(as.subarray(r*NK_W,(r+1)*NK_W))});
+    if(prog)prog(Math.min(1,(b+rows.length)/st.length));
+  }
+  const cuts=nkCuts(st,n);let o='',own=0;
+  st.forEach((s0,r)=>{for(let p=own;p<cuts[r];p++){const l=items[p],q=p-s0;o+=l+(NK_CN.has(l)?NK_NQ[N[r][q]]:'')+(NK_CD.has(l)?NK_DG[D[r][q]]:'')+(NK_CS.has(l)?NK_SN[S[r][q]]:'')}own=cuts[r]});
+  return o.split(NK_RAFE).join('');
+}
+let nkSess=null,nkBusy=false,nkPrev=null;
+async function nkSession(say){
+  if(nkSess)return nkSess;
+  const base='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+  say('מוריד את מנוע הניקוד. בפעם הראשונה זה כ-30MB ולוקח קצת זמן. בפעמים הבאות זה מהיר.');
+  await loadScript(base+'ort.wasm.min.js');
+  ort.env.wasm.wasmPaths=base;ort.env.wasm.numThreads=1;
+  const r=await fetch('Nakdimon.onnx');if(!r.ok)throw new Error('model');
+  const total=21287770,chunks=[];let got=0;
+  if(r.body&&r.body.getReader){const rd=r.body.getReader();for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;say(`מוריד את מנוע הניקוד… ${Math.min(99,Math.round(got/total*100))}%`)}}
+  else{chunks.push(new Uint8Array(await r.arrayBuffer()))}
+  const buf=new Uint8Array(chunks.reduce((a,c)=>a+c.length,0));let o=0;for(const c of chunks){buf.set(c,o);o+=c.length}
+  say('מכין את מנוע הניקוד…');
+  nkSess=await ort.InferenceSession.create(buf,{executionProviders:['wasm']});
+  return nkSess;
+}
+async function nkRun(inp,rows){
+  const s=nkSess,out=await s.run({[s.inputNames[0]]:new ort.Tensor('int32',inp,[rows,NK_W])});
+  const ts=s.outputNames.map(k=>out[k]),by=c=>ts.find(t=>t.dims[t.dims.length-1]===c);
+  return (by(15)&&by(3)&&by(4))?[by(15),by(3),by(4)]:ts.slice(0,3);
+}
+$('#autoNq').onclick=async()=>{
+  const t=$('#text'),msg=$('#nqMsg'),btn=$('#autoNq');if(nkBusy)return;
+  if(!t.value.trim()){toast('צריך להוסיף טקסט קודם');t.focus();return}
+  const say=m=>{msg.textContent=m};nkBusy=true;btn.disabled=true;
+  try{
+    await nkSession(say);
+    const src=t.value,lines=src.split(/(\n)/);let done=0;const total=src.length||1;
+    say('מנקד… 0%');
+    // one line at a time keeps memory low on phones; empty lines pass through
+    let res='';for(const ln of lines){if(/[\u05D0-\u05EA]/.test(ln)){res+=await nkDiacritize(ln,nkRun,f=>say(`מנקד… ${Math.round((done+ln.length*f)/total*100)}%`))}else res+=ln;done+=ln.length}
+    if(t.value!==src){say('הטקסט השתנה בזמן הניקוד. אפשר ללחוץ שוב.');return}
+    nkPrev=src;t.value=res;renderParts();$('#undoNq').hidden=false;
+    say('הטקסט נוקד. המחשב יכול לטעות במילים בודדות, ואותן אפשר לתקן אחר כך בכפתור "תיקון הגייה" במסך ההאזנה.');
+    toast('הטקסט נוקד');
+  }catch(e){console.error(e);say('לא הצלחתי לנקד עכשיו. בדקו את החיבור לאינטרנט ונסו שוב.')}
+  finally{nkBusy=false;btn.disabled=false}
+};
+$('#undoNq').onclick=()=>{if(nkPrev==null)return;$('#text').value=nkPrev;nkPrev=null;$('#undoNq').hidden=true;renderParts();$('#nqMsg').textContent='הניקוד בוטל.'};
+$('#text').addEventListener('input',()=>{if(nkPrev!=null){nkPrev=null;$('#undoNq').hidden=true}});
 
 /* file upload */
 const loaded={};
@@ -636,7 +717,7 @@ $('#nextBtn').onclick=()=>goPart(pi+1);$('#prevBtn').onclick=()=>goPart(pi-1);
 $('#chips').onclick=e=>{const b=e.target.closest('button');if(b)goPart(+b.dataset.i)};
 $('#partText').onclick=e=>{if(fixing){const w=e.target.closest('.w');if(w)openFix(w.dataset.w);return}const s=e.target.closest('.sn');if(!s)return;stop();si=+s.dataset.s;play()};
 /* ---------- pronunciation fixes ---------- */
-function wordsHtml(t){const m=fixMap();let o='',last=0;for(const x of t.matchAll(HW)){const w=x[0],c=edgeQ(w)||w;o+=esc(t.slice(last,x.index));const has=Object.prototype.hasOwnProperty.call(m,w)||Object.prototype.hasOwnProperty.call(m,c);o+=`<span class="w${has?' fx':''}" data-w="${esc(Object.prototype.hasOwnProperty.call(m,w)?w:c)}">${esc(w)}</span>`;last=x.index+w.length}return o+esc(t.slice(last))}
+function wordsHtml(t){const m=fixMap();let o='',last=0;for(const x of t.matchAll(HW)){const w=x[0],c=edgeQ(w)||w;o+=esc(t.slice(last,x.index));const b=stripNq(c),hw=Object.prototype.hasOwnProperty.call(m,w),hc=Object.prototype.hasOwnProperty.call(m,c),hb=Object.prototype.hasOwnProperty.call(m,b);o+=`<span class="w${hw||hc||hb?' fx':''}" data-w="${esc(hw?w:hc?c:hb?b:c)}">${esc(w)}</span>`;last=x.index+w.length}return o+esc(t.slice(last))}
 function setFixing(on){fixing=on;if(on)stop();$('#fixBar').hidden=!on;$('#partText').classList.toggle('fixing',on);$('#fixBtn').textContent=on?'סיום תיקון':'תיקון הגייה';if(cur)renderPart()}
 $('#fixBtn').onclick=()=>setFixing(!fixing);
 $('#fixDone').onclick=()=>setFixing(false);
