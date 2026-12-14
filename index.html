@@ -322,7 +322,8 @@ footer{padding:18px 0 calc(18px + env(safe-area-inset-bottom));text-align:center
   <label class="f" for="voiceSel">קול ההקראה במכשיר</label>
   <select class="in" id="voiceSel"></select>
   <p class="hint" id="voiceInfo"></p>
-  <div class="row" style="margin-top:8px"><button class="btn o s" id="testVoice">ניסיון קול</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn o s" id="testVoice">ניסיון קול</button><button class="btn o s" id="testNq">בדיקת ניקוד</button></div>
+  <p class="hint" id="nqDiag"></p>
   <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
   <label class="f">תיקוני הגייה שמורים</label>
   <div class="fixlist" id="fixList"></div>
@@ -694,12 +695,15 @@ const stripNq=t=>t.replace(/[\u0591-\u05BD\u05BF-\u05C2\u05C4-\u05C7]/g,'');
 let nqWarned=false;
 const nqVoiceOk=()=>{const v=bestVoice();return !!v&&/natural|neural|online/i.test(v.name)};
 const heLen=t=>stripNq(t).replace(/[^\u05D0-\u05EA]/g,'').length;
+let nqFb=0,nqWhy='';
+function nqLog(why){nqFb++;nqWhy=String(why);if(nqVoiceOk()&&nqFb===1)toast('הקול לא הצליח להקריא משפט אחד עם הניקוד, ולכן הקריא אותו בלי ניקוד.')}
+function nqDiagText(){return nqFb?`בהקראה האחרונה ${nqFb===1?'משפט אחד הוקרא':nqFb+' משפטים הוקראו'} בלי ניקוד (קוד: ${nqWhy}).`:''}
 function nqWarn(always){if(nqVoiceOk())return;if(nqWarned&&!always)return;nqWarned=true;toast(/Edg\//.test(navigator.userAgent)?'נראה שהקול שנבחר לא קורא ניקוד. כדאי לבחור בהגדרות את הקול Hila.':'הקול בדפדפן הזה לא קורא ניקוד. כדי שהניקוד יעזור, פתחו את מקריאון בדפדפן Edge ובחרו את הקול Hila.')}
 function sayUtt(txt,stripped,my,list){
   utt=new SpeechSynthesisUtterance(txt);utt.lang='he-IL';const v=bestVoice();if(v)utt.voice=v;utt.rate=rate;let t0=0;
-  const retry=()=>{nqWarn();sayUtt(stripNq(txt),true,my,list)};
-  utt.onend=()=>{if(my!==token||!playing)return;if(!stripped&&NQ_RE.test(txt)&&heLen(txt)>=12&&performance.now()-t0<300)return retry();si++;if(si<list.length)speakCurrent();else finishPart(my)};
-  utt.onerror=ev=>{if(my!==token)return;if(ev.error==='interrupted'||ev.error==='canceled')return;if(stripped!=='again'&&!stripped){return sayUtt(txt,'again',my,list)}if(stripped==='again'&&NQ_RE.test(txt))return retry();playing=false;setPlayingUI();keepAwake(false);toast('ההקראה נעצרה. נסו ללחוץ שוב.')};
+  const retry=why=>{nqLog(why);nqWarn();sayUtt(stripNq(txt),true,my,list)};
+  utt.onend=()=>{if(my!==token||!playing)return;if(!stripped&&!nqVoiceOk()&&NQ_RE.test(txt)&&heLen(txt)>=12&&performance.now()-t0<300)return retry('fast');si++;if(si<list.length)speakCurrent();else finishPart(my)};
+  utt.onerror=ev=>{if(my!==token)return;if(ev.error==='interrupted'||ev.error==='canceled')return;if(stripped!=='again'&&!stripped){return sayUtt(txt,'again',my,list)}if(stripped==='again'&&NQ_RE.test(txt))return retry(ev.error||'error');playing=false;setPlayingUI();keepAwake(false);toast('ההקראה נעצרה. נסו ללחוץ שוב.')};
   setTimeout(()=>{if(my===token){t0=performance.now();synth.speak(utt)}},stripped?80:30);
 }
 function finishPart(my){
@@ -709,7 +713,7 @@ function finishPart(my){
   renderPart();
   if(pi<parts.length-1)toast('סוף '+parts[pi].label+'. כשמוכנים, לחצו על "הבאה"');else toast('זה סוף הטקסט');
 }
-function play(){if(fixing)setFixing(false);playing=true;setPlayingUI();keepAwake(true);speakCurrent()}
+function play(){if(fixing)setFixing(false);nqFb=0;playing=true;setPlayingUI();keepAwake(true);speakCurrent()}
 function stop(){token++;playing=false;if(synth)synth.cancel();setPlayingUI();keepAwake(false)}
 function goPart(i){if(i<0||i>=parts.length)return;const was=playing;stop();pi=i;si=0;renderPart();if(was)play()}
 $('#playBtn').onclick=()=>{playing?stop():play()};
@@ -895,8 +899,8 @@ function showResults(res){
 
 /* --- recording from the computer's voice --- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function speakOnce(text){return speakOnce1(text).then(fast=>{if(fast&&NQ_RE.test(text)&&(heLen(text)>=12||!nqVoiceOk()))return speakOnce1(stripNq(text))})}
-function speakOnce1(text){return new Promise(res=>{const t0=performance.now();const u=new SpeechSynthesisUtterance(text);u.lang='he-IL';const v=bestVoice();if(v)u.voice=v;u.rate=rate;let done=false;const guard=setTimeout(()=>fin(),Math.max(15000,text.length*250));const fin=(bad)=>{if(!done){done=true;clearTimeout(guard);res(bad===true||performance.now()-t0<300)}};u.onend=()=>fin();u.onerror=()=>fin(true);window.__recU=u;synth.speak(u)})}
+function speakOnce(text){return speakOnce1(text).then(bad=>{if(!bad||!NQ_RE.test(text))return;if(nqVoiceOk()&&bad!=='err')return;return (nqVoiceOk()?speakOnce1(text):Promise.resolve('err')).then(b2=>{if(b2==='err'){nqLog('rec');return speakOnce1(stripNq(text))}})})}
+function speakOnce1(text){return new Promise(res=>{const t0=performance.now();const u=new SpeechSynthesisUtterance(text);u.lang='he-IL';const v=bestVoice();if(v)u.voice=v;u.rate=rate;let done=false;const guard=setTimeout(()=>fin(),Math.max(15000,text.length*250));const fin=(bad)=>{if(!done){done=true;clearTimeout(guard);res(bad===true?'err':performance.now()-t0<300?'fast':false)}};u.onend=()=>fin();u.onerror=()=>fin(true);window.__recU=u;synth.speak(u)})}
 async function recordAll(){
   const out=$('#mkOut');stop();
   if(!synth){out.innerHTML='<p class="warn">הדפדפן הזה לא תומך בהקראה.</p>';return}
@@ -943,8 +947,9 @@ async function makeGoogle(){
 }
 
 /* ---------- settings ---------- */
-function openSettings(){loadVoices();renderFixList();$('#gKey').value=store.get('gkey','');$('#gMsg').textContent=framed?'בתצוגה הזאת אין גישה לשירותים חיצוניים, ולכן יצירת MP3 עובדת רק בגרסה המותקנת.':'';$('#dSet').showModal();if(gKey()&&!framed&&$('#gVoice').options.length<2)gVoices(gKey()).then(fillGVoices).catch(()=>{})}
+function openSettings(){loadVoices();renderFixList();$('#nqDiag').textContent=nqDiagText();$('#gKey').value=store.get('gkey','');$('#gMsg').textContent=framed?'בתצוגה הזאת אין גישה לשירותים חיצוניים, ולכן יצירת MP3 עובדת רק בגרסה המותקנת.':'';$('#dSet').showModal();if(gKey()&&!framed&&$('#gVoice').options.length<2)gVoices(gKey()).then(fillGVoices).catch(()=>{})}
 $('#setBtn').onclick=openSettings;
+$('#testNq').onclick=()=>{sayWord('הוּא סִפֵּר עַל הַסֵּפֶר שֶׁקָּרָא.');toast('אם הקול קורא ניקוד, תשמעו "סִיפֵּר" ואחר כך "סֵפֶר", שתי מילים שונות.')};
 
 /* ---------- install ---------- */
 let deferred=null;
