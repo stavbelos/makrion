@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>מקריאון</title>
+<meta name="claude:search" content="אפליקציה בעברית שמקריאה בקול מבחנים וקטעי קריאה לתלמידים. המורה מדביקה או מעלה טקסט, והתלמיד מאזין שאלה אחרי שאלה עם הדגשת המשפט הנקרא, שליטה במהירות וחזרה. מעוצבת בכחול לבן עם סימון מרקר צהוב. דומה לקורא מסך או לתוכנת הקראה לבעלי התאמות.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f3a93">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="מקריאון">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--blue:light-dark(#1f3a93,#24439f);--blue-d:light-dark(#152a6e,#16295f);
+--bg:light-dark(#ffffff,#0d1530);--paper:light-dark(#ffffff,#16204a);--soft:light-dark(#eef2fc,#1b2756);
+--ink:light-dark(#141a33,#eef1fb);--mute:light-dark(#525a78,#aab3d6);--line:light-dark(#d8def0,#2c3a73);
+--mark:#ffd633;--mark-ink:#141a33;--danger:light-dark(#c0392b,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Assistant,"Segoe UI",Arial,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,h3{font-family:Rubik,Assistant,Arial,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px;width:100%}
+main{flex:1}
+[hidden]{display:none!important}
+
+/* top bar */
+.top{background:var(--blue);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:10px;min-height:60px}
+.brand{display:flex;align-items:center;gap:10px;background:none;border:0;color:#fff;padding:6px 0;font:800 22px Rubik,sans-serif}
+.brand img{width:34px;height:34px;border-radius:9px}
+.top .sp{flex:1}
+.ib{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:12px;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.ib svg{width:20px;height:20px}
+
+/* hero */
+.hero{background:var(--blue);color:#fff;padding:18px 0 44px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:center}
+.hero h1{font-size:clamp(32px,6vw,52px);font-weight:800;margin-bottom:14px}
+.hero p{font-size:19px;margin:0 0 22px;max-width:30em;color:#e4e9fb}
+.hero .art{background:#fff;color:#141a33;border-radius:22px;padding:24px 24px 26px;box-shadow:0 18px 40px rgba(0,0,0,.25);transform:rotate(-1.5deg);position:relative}
+.hero .art .q{font:700 15px Rubik,sans-serif;color:#1f3a93;margin-bottom:8px}
+.hero .art p{color:#141a33;font-size:17px;margin:0 0 10px;line-height:1.7}
+.hero .art mark{background:var(--mark);padding:2px 4px;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hero .art .opt{color:#525a78;font-size:16px;margin:2px 0}
+.hero .art .wave{position:absolute;inset-inline-start:-26px;top:38%;width:64px;height:64px;border-radius:50%;background:var(--mark);display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.hero .art .wave svg{width:30px;height:30px}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.hero .art{margin:0 18px}}
+
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:-26px}
+.choice{display:flex;gap:16px;align-items:center;text-align:start;background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:20px;min-height:110px;box-shadow:0 6px 18px rgba(20,26,51,.08)}
+.choice:hover{border-color:var(--blue)}
+.choice .ic{flex:none;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;background:var(--soft);color:var(--blue)}
+:root:not([data-theme=light]) .choice .ic{color:light-dark(#1f3a93,#cfd8ff)}
+.choice .ic svg{width:30px;height:30px}
+.choice b{display:block;font:700 20px Rubik,sans-serif;margin-bottom:4px}
+.choice span{color:var(--mute);font-size:16px;line-height:1.4;display:block}
+.choice.y .ic{background:var(--mark);color:#141a33}
+@media(max-width:640px){.choices{grid-template-columns:1fr}}
+
+section.block{margin:34px 0}
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.sh h2{font-size:24px}
+.list{display:grid;gap:10px}
+.item{display:flex;align-items:center;gap:12px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.item .t{flex:1}
+.item .t b{display:block;font-weight:700;font-size:18px;overflow-wrap:anywhere}
+.item .t small{color:var(--mute);font-size:14px}
+.empty{background:var(--soft);border-radius:16px;padding:18px;color:var(--mute)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;counter-reset:s}
+.steps div{background:var(--soft);border-radius:16px;padding:16px 16px 18px}
+.steps div b{font:700 18px Rubik,sans-serif;display:block;margin-bottom:4px}
+.steps div b::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-size:15px;margin-inline-end:8px}
+.steps p{margin:0;color:var(--mute);font-size:16px}
+@media(max-width:760px){.steps{grid-template-columns:1fr}}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:14px;border:2px solid transparent;font-weight:700;font-size:17px;background:var(--blue);color:#fff;text-decoration:none}
+.btn svg{width:22px;height:22px;flex:none}
+.btn.y{background:var(--mark);color:#141a33}
+.btn.o{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn.g{background:#1faa59;color:#fff}
+.btn.s{min-height:44px;padding:0 14px;font-size:16px}
+.btn[disabled]{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* editor */
+.pagehead{padding:22px 0 8px}
+.pagehead h2{font-size:clamp(26px,4vw,34px)}
+.pagehead p{color:var(--mute);margin:6px 0 0}
+.ed{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:20px;align-items:start;margin:16px 0 30px}
+@media(max-width:860px){.ed{grid-template-columns:1fr}}
+label.f{display:block;font-weight:700;margin:14px 0 6px}
+.in{width:100%;border:2px solid var(--line);background:var(--paper);border-radius:14px;padding:12px 14px;font-size:17px}
+.in:focus{border-color:var(--blue);outline:none}
+textarea.in{min-height:300px;resize:vertical;line-height:1.7}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:16px;display:flex;gap:14px;align-items:center;background:var(--soft);flex-wrap:wrap}
+.drop.on{border-color:var(--blue)}
+.drop p{margin:0;flex:1;min-width:180px;color:var(--mute);font-size:15px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px}
+.panel h3{font-size:19px;margin-bottom:8px}
+.parts{display:grid;gap:6px;max-height:380px;overflow:auto;margin-top:8px}
+.parts div{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:15px;line-height:1.4}
+.parts div b{display:block;font-size:14px;color:var(--blue)}
+:root:not([data-theme=light]) .parts div b{color:light-dark(#1f3a93,#cfd8ff)}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;min-height:40px;padding:0 10px;font-weight:600;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 4px rgba(0,0,0,.15);color:var(--ink)}
+.sticky-actions{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:5}
+
+/* player */
+.ptitle{padding:18px 0 4px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.ptitle h2{font-size:clamp(24px,4vw,32px);overflow-wrap:anywhere}
+.ptitle small{display:block;color:var(--mute);font-size:16px;margin-top:4px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 12px;scroll-snap-type:x proximity}
+.chips button{flex:none;min-width:48px;min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--paper);font-weight:700;padding:0 14px;scroll-snap-align:center}
+.chips button.done{background:var(--soft)}
+.chips button[aria-current=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:22px 22px 26px;box-shadow:0 8px 24px rgba(20,26,51,.07);margin-bottom:16px}
+.card .lab{font:700 16px Rubik,sans-serif;color:var(--blue);margin-bottom:10px;display:flex;justify-content:space-between;gap:8px}
+:root:not([data-theme=light]) .card .lab{color:light-dark(#1f3a93,#cfd8ff)}
+.text{font-size:var(--fs,22px);line-height:1.85}
+.text .ln{margin:0 0 .35em}
+.text .sn{border-radius:6px;padding:1px 2px;cursor:pointer;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:background .15s}
+.text .sn:hover{background:var(--soft)}
+.text .sn.cur{background:var(--mark);color:var(--mark-ink)}
+.controls{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
+.cmain{display:flex;align-items:center;justify-content:center;gap:14px}
+.round{width:58px;height:58px;border-radius:50%;border:2px solid var(--line);background:var(--paper);display:grid;place-items:center}
+.round svg{width:28px;height:28px}
+.play{width:84px;height:84px;border-radius:50%;border:0;background:var(--mark);color:#141a33;display:grid;place-items:center;box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.play svg{width:40px;height:40px}
+.cl{font-size:13px;color:var(--mute);text-align:center;margin-top:2px}
+.csub{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.csub .seg{flex:none}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 24px}
+.toggle{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;min-height:44px;cursor:pointer}
+.toggle input{width:22px;height:22px;accent-color:var(--blue)}
+.warn{background:light-dark(#fff4d6,#3a3214);border-radius:14px;padding:12px 14px;font-size:15px;margin:10px 0}
+.studentbar{background:var(--mark);color:#141a33;font-weight:700;text-align:center;padding:8px 12px;font-size:15px}
+.studentbar button{background:none;border:0;text-decoration:underline;font-weight:600;color:#141a33;margin-inline-start:8px;min-height:32px}
+
+/* dialogs */
+dialog{border:0;border-radius:22px;padding:0;max-width:560px;width:calc(100% - 28px);background:var(--paper);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,16,40,.55)}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 6px;gap:10px}
+.dh h3{font-size:22px}
+.db{padding:6px 20px 20px;max-height:75vh;overflow:auto}
+.db p{margin:6px 0 10px}
+.x{width:44px;height:44px;border-radius:12px;border:0;background:var(--soft);font-size:22px;line-height:1}
+.out{background:var(--soft);border-radius:14px;padding:12px;margin:10px 0;display:grid;gap:10px}
+.out audio{width:100%}
+.prog{height:10px;border-radius:999px;background:var(--soft);overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+.method{border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.method h4{font:700 18px Rubik,sans-serif;margin:0 0 4px}
+.method p{margin:0 0 10px;font-size:15px;color:var(--mute)}
+details.help summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+details.help ol{padding-inline-start:20px;margin:6px 0;font-size:15px}
+details.help li{margin-bottom:6px}
+
+#toast{position:fixed;bottom:calc(120px + env(safe-area-inset-bottom));inset-inline:0;margin:auto;width:max-content;max-width:calc(100% - 32px);background:#141a33;color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;z-index:50;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}
+#toast.on{opacity:1;transform:none}
+footer{padding:18px 0 calc(18px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
+.sample{font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.hero .art{transform:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <button class="brand" id="goHome" aria-label="למסך הבית"><img src="icon-192.png" alt="">מקריאון</button>
+  <span class="sp"></span>
+  <button class="ib" id="installBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>התקנה</button>
+  <button class="ib" id="setBtn" aria-label="הגדרות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>הגדרות</span></button>
+</div></header>
+<div class="studentbar" id="studentBar" hidden>מצב תלמיד <button id="exitStudent">יציאה</button></div>
+
+<main>
+<!-- HOME -->
+<div id="vHome">
+  <div class="hero"><div class="wrap">
+    <div>
+      <h1>המבחן מוקרא, והתלמיד שומע בקצב שלו</h1>
+      <p>מעלים מבחן או קטע קריאה, והאפליקציה מקריאה אותו בקול ברור, שאלה אחרי שאלה, עם סימון של המשפט שנקרא.</p>
+      <div class="row"><button class="btn y" id="heroNew">להעלאת מבחן</button><button class="btn o" style="color:#fff;border-color:rgba(255,255,255,.45)" id="heroSample">לנסות מבחן לדוגמה</button></div>
+    </div>
+    <div class="art" aria-hidden="true">
+      <div class="wave"><svg viewBox="0 0 24 24" fill="none" stroke="#141a33" stroke-width="2.2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="#141a33"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></div>
+      <div class="q">שאלה 2</div>
+      <p>קראו את הקטע ועננו על השאלות. <mark>מה הייתה הסיבה שהעץ הזקן נשאר בחצר בית הספר?</mark></p>
+      <div class="opt">א. התלמידים ביקשו לשמור עליו</div>
+      <div class="opt">ב. לא היה מקום לשתול עץ חדש</div>
+      <div class="opt">ג. העירייה החליטה להעביר אותו</div>
+    </div>
+  </div></div>
+  <div class="wrap">
+    <div class="choices">
+      <button class="choice" id="cTeacher"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6m-3 3 3-3 3 3"/></svg></span><span><b>אני מורה</b><span>מדביקים או מעלים מבחן, בודקים את החלוקה לשאלות, ושולחים לתלמיד.</span></span></button>
+      <button class="choice y" id="cStudent"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 15a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2zM3 15a2 2 0 0 0 2 2h1v-6H5a2 2 0 0 0-2 2z"/></svg></span><span><b>אני תלמיד</b><span>בוחרים מבחן ושומעים אותו שאלה אחרי שאלה, כמה פעמים שצריך.</span></span></button>
+    </div>
+    <section class="block">
+      <div class="sh"><h2>המבחנים והטקסטים שלי</h2><small class="sample">שמורים רק במכשיר הזה</small></div>
+      <div class="list" id="examList"></div>
+    </section>
+    <section class="block">
+      <div class="sh"><h2>איך זה עובד</h2></div>
+      <div class="steps">
+        <div><b>מעלים</b><p>מדביקים את הטקסט, או מעלים קובץ Word, PDF או טקסט.</p></div>
+        <div><b>בודקים</b><p>האפליקציה מחלקת לשאלות לפי המספור. אפשר לתקן בקלות.</p></div>
+        <div><b>מאזינים</b><p>התלמיד שומע שאלה אחרי שאלה, עוצר, חוזר ומאט כרצונו.</p></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- EDITOR -->
+<div id="vEdit" hidden>
+  <div class="wrap">
+    <div class="pagehead"><h2 id="edHead">מבחן חדש</h2><p>הדביקו את הטקסט או העלו קובץ. בצד תראו איך הוא חולק לשאלות.</p></div>
+    <div class="ed">
+      <div>
+        <div class="drop" id="drop">
+          <button class="btn s" id="pickFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-5 5m5-5 5 5M5 20h14"/></svg>העלאת קובץ</button>
+          <p>Word, ‏PDF או קובץ טקסט. אפשר גם לגרור לכאן.</p>
+          <input type="file" id="file" accept=".txt,.docx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+        </div>
+        <div class="warn" id="fileMsg" hidden></div>
+        <label class="f" for="title">שם המבחן</label>
+        <input class="in" id="title" placeholder="למשל: מבחן בהבנת הנקרא, כיתה ה׳" maxlength="120">
+        <label class="f" for="text">הטקסט להקראה</label>
+        <textarea class="in" id="text" placeholder="הדביקו כאן את המבחן או קטע הקריאה…"></textarea>
+        <div class="row" style="margin-top:8px"><button class="btn o s" id="fixRev">הטקסט מופיע הפוך? לתיקון</button></div>
+      </div>
+      <aside class="panel">
+        <h3>חלוקה לשאלות</h3>
+        <div class="seg" id="splitSeg" role="group" aria-label="אופן החלוקה">
+          <button data-v="auto">לפי שאלות</button><button data-v="para">לפי פסקאות</button><button data-v="one">בלי חלוקה</button>
+        </div>
+        <p class="hint" id="partsCount"></p>
+        <div class="parts" id="parts"></div>
+        <p class="hint">החלוקה נעשית לפי מספור כמו "1." או "שאלה 3". כדי לחלק ידנית, כתבו שורה עם שלושה מקפים ‎---‎ במקום שבו מתחיל חלק חדש.</p>
+      </aside>
+    </div>
+  </div>
+  <div class="sticky-actions"><div class="wrap row">
+    <button class="btn" id="saveListen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>שמירה והאזנה</button>
+    <button class="btn o" id="cancelEdit">ביטול</button>
+    <span style="flex:1"></span>
+    <button class="btn o s" id="delExam" hidden style="color:var(--danger)">מחיקה</button>
+  </div></div>
+</div>
+
+<!-- PLAYER -->
+<div id="vPlay" hidden>
+  <div class="wrap">
+    <div class="ptitle">
+      <div><h2 id="pTitle"></h2><small id="pSub"></small></div>
+      <div class="row" id="teacherTools">
+        <button class="btn o s" id="editBtn">עריכה</button>
+        <button class="btn g s" id="shareBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.2 1.2z"/></svg>שליחה לתלמיד</button>
+        <button class="btn o s" id="mp3Btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>קובץ שמע להורדה</button>
+        <button class="btn y s" id="studentModeBtn">מצב תלמיד</button>
+      </div>
+    </div>
+    <div class="warn" id="voiceWarn" hidden></div>
+    <nav class="chips" id="chips" aria-label="מעבר בין השאלות"></nav>
+    <article class="card">
+      <div class="lab"><span id="partLabel"></span><span id="partPos"></span></div>
+      <div class="text" id="partText"></div>
+    </article>
+    <div class="tools">
+      <label class="toggle"><input type="checkbox" id="autoNext">להמשיך לבד לשאלה הבאה</label>
+    </div>
+  </div>
+  <div class="controls"><div class="wrap">
+    <div class="cmain">
+      <div><button class="round" id="prevBtn" aria-label="השאלה הקודמת"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><div class="cl">קודמת</div></div>
+      <div><button class="round" id="sentBack" aria-label="משפט אחד אחורה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg></button><div class="cl">משפט קודם</div></div>
+      <div><button class="play" id="playBtn" aria-label="הקראה"><svg id="icPlay" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><svg id="icPause" viewBox="0 0 24 24" fill="currentColor" hidden><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button><div class="cl" id="playLbl">הקראה</div></div>
+      <div><button class="round" id="againBtn" aria-label="להקריא שוב את השאלה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button><div class="cl">שוב</div></div>
+      <div><button class="round" id="nextBtn" aria-label="השאלה הבאה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><div class="cl">הבאה</div></div>
+    </div>
+    <div class="csub">
+      <div class="seg" id="rateSeg" role="group" aria-label="מהירות"><button data-v="0.75">איטי</button><button data-v="0.9">רגוע</button><button data-v="1">רגיל</button><button data-v="1.2">מהיר</button></div>
+      <div class="seg" role="group" aria-label="גודל אותיות"><button id="fsDown" aria-label="אותיות קטנות יותר">א-</button><button id="fsUp" aria-label="אותיות גדולות יותר">א+</button></div>
+    </div>
+  </div></div>
+</div>
+</main>
+
+<footer>פותח על ידי סתיו בלוסטוצקי</footer>
+
+<!-- dialogs -->
+<dialog id="dShare"><div class="dh"><h3>שליחה לתלמיד</h3><button class="x" data-close aria-label="סגירה">×</button></div><div class="db" id="shareBody"></div></dialog>
+<dialog id="dMp3"><div class="dh"><h3>קבצים למחשב של התלמיד</h3><button class="x" data-close aria-label="סגירה">×</button></div><div class="db" id="mp3Body"></div></dialog>
+<dialog id="dSet"><div class="dh"><h3>הגדרות</h3><button class="x" data-close aria-label="סגירה">×</button></div><div class="db">
+  <label class="f" for="voiceSel">קול ההקראה במכשיר</label>
+  <select class="in" id="voiceSel"></select>
+  <p class="hint" id="voiceInfo"></p>
+  <div class="row" style="margin-top:8px"><button class="btn o s" id="testVoice">ניסיון קול</button></div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+  <details class="help"><summary>מתקדם: יצירת קבצים דרך Google</summary>
+  <p class="hint">לא חובה: קובצי שמע אפשר ליצור בחינם במחשב. מנוע של Google מאפשר ליצור קבצים גם בטלפון. מגדירים אותו פעם אחת עם מפתח אישי. החשבון של Google נותן מכסה חודשית חינמית גדולה, אבל דורש לפתוח חשבון ענן עם פרטי תשלום.</p>
+  <label class="f" for="gKey">מפתח Google Text-to-Speech</label>
+  <input class="in" id="gKey" dir="ltr" autocomplete="off" spellcheck="false" placeholder="AIza…">
+  <label class="f" for="gVoice">קול לקובצי MP3</label>
+  <select class="in" id="gVoice"><option value="">יש להזין מפתח ולבדוק</option></select>
+  <div class="row" style="margin-top:10px"><button class="btn s" id="gCheck">בדיקת המפתח</button><button class="btn o s" id="gForget">מחיקת המפתח</button></div>
+  <p class="hint" id="gMsg"></p>
+  <details class="help"><summary>איך מקבלים מפתח</summary><ol>
+    <li>נכנסים ל-console.cloud.google.com עם חשבון Google ויוצרים פרויקט חדש.</li>
+    <li>מוסיפים חשבון חיוב (נדרש כרטיס אשראי). עד מיליון תווים בחודש בקולות WaveNet הם בחינם.</li>
+    <li>בתפריט APIs &amp; Services מפעילים את Cloud Text-to-Speech API.</li>
+    <li>ב-Credentials יוצרים API key, ומגבילים אותו ל-Cloud Text-to-Speech API ולכתובת האתר של האפליקציה.</li>
+    <li>מעתיקים את המפתח לכאן ולוחצים על בדיקת המפתח. המפתח נשמר רק במכשיר הזה.</li>
+  </ol></details></details>
+</div></dialog>
+<dialog id="dAsk"><div class="dh"><h3 id="askT"></h3></div><div class="db"><p id="askP"></p><div class="row"><button class="btn" id="askYes"></button><button class="btn o" data-close>ביטול</button></div></div></dialog>
+<dialog id="dInstall"><div class="dh"><h3>התקנה בטלפון</h3><button class="x" data-close aria-label="סגירה">×</button></div><div class="db" id="installBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const store={get(k,d){try{const v=localStorage.getItem('mk.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('mk.'+k,JSON.stringify(v))}catch(e){}}};
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+function ask(title,text,yes){return new Promise(res=>{const d=$('#dAsk');$('#askT').textContent=title;$('#askP').textContent=text;$('#askYes').textContent=yes;let ok=false;$('#askYes').onclick=()=>{ok=true;d.close()};d.onclose=()=>res(ok);d.showModal()})}
+$$('dialog').forEach(d=>{d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()})});
+
+/* ---------- sample ---------- */
+const SAMPLE={id:'sample',title:'מבחן לדוגמה: העץ בחצר',split:'auto',sample:true,text:`הוראות: קראו את הקטע ועננו על השאלות. בכל שאלה בחרו את התשובה הנכונה.
+
+בחצר בית הספר עמד עץ אלון זקן. בכל הפסקה ישבו תלמידים בצילו, קראו ספרים ושוחחו. יום אחד הודיעה העירייה שהעץ ייכרת, כדי לבנות במקומו מגרש חניה. התלמידים לא הסכימו. הם כתבו מכתב לראש העיר, אספו חתימות של הורים ושכנים, וסיפרו כמה העץ חשוב להם. אחרי שבועיים הגיעה תשובה: העץ יישאר, והחניה תיבנה במקום אחר.
+
+1. איפה עמד העץ?
+א. ברחוב הראשי
+ב. בחצר בית הספר
+ג. בגן הציבורי
+
+2. מה הייתה הסיבה שהעץ הזקן נשאר בחצר בית הספר?
+א. התלמידים ביקשו לשמור עליו
+ב. לא היה מקום לשתול עץ חדש
+ג. העירייה החליטה להעביר אותו
+
+3. כתבו במשפט אחד: מה למדתם מהסיפור על כוחם של התלמידים?`};
+
+/* ---------- text processing ---------- */
+const QRE=/^\s*(?:שאלה\s*(?:מס(?:פר|['׳])?\.?\s*)?\d+|תרגיל\s*\d+|\d{1,2}\s*[.)]\s*\S)/;
+function splitParts(text,mode){
+  const t=(text||'').replace(/\r/g,'').trim(); if(!t) return [];
+  let parts=[];
+  if(mode==='one'){parts=[t]}
+  else if(mode==='para'){parts=t.split(/\n\s*\n|^\s*-{3,}\s*$/m).map(s=>s.trim()).filter(Boolean)}
+  else{
+    let cur=[];const push=()=>{const s=cur.join('\n').trim();if(s)parts.push(s);cur=[]};
+    for(const line of t.split('\n')){
+      if(/^\s*-{3,}\s*$/.test(line)){push();continue}
+      if(QRE.test(line)&&cur.join('').trim())push();
+      cur.push(line);
+    }
+    push();
+  }
+  let q=0;
+  return parts.map((p,i)=>{
+    const first=p.split('\n')[0];
+    let m=first.match(/^\s*(?:שאלה|תרגיל)\s*(?:מס(?:פר|['׳])?\.?\s*)?(\d+)/)||first.match(/^\s*(\d{1,2})\s*[.)]/);
+    let label;
+    if(mode==='auto'&&m){label=(/תרגיל/.test(first)?'תרגיל ':'שאלה ')+m[1];q++}
+    else if(mode==='auto'&&i===0&&parts.length>1&&!QRE.test(first)){label='פתיחה'}
+    else if(mode==='one'){label='כל הטקסט'}
+    else {label='חלק '+(i+1)}
+    return {label,short:m&&mode==='auto'?m[1]:(label==='פתיחה'?'פתיחה':String(i+1)),text:p};
+  });
+}
+function splitSentences(part){
+  const out=[];
+  for(const line of part.split('\n')){
+    const l=line.trim(); if(!l){continue}
+    const lineIdx=out.length;
+    const pieces=l.match(/[^.!?׃;:…]+(?:[.!?׃;:…]+["'״׳)\]]*)?\s*|[.!?׃;:…]+\s*/g)||[l];
+    let buf='';
+    const flush=()=>{if(buf.trim())out.push({t:buf,nl:out.length===lineIdx});buf=''};
+    for(const p of pieces){
+      if((buf+p).length>220&&buf){flush()}
+      if(p.length>220){ // break very long piece at commas
+        for(const c of p.match(/[^,،]+[,،]?\s*/g)||[p]){if((buf+c).length>200&&buf)flush();buf+=c}
+      } else buf+=p;
+      if(/[.!?׃…]\s*$/.test(buf)&&buf.length>40)flush();
+    }
+    flush();
+  }
+  return out;
+}
+function speechText(s){
+  return s.replace(/_{2,}|\.{4,}|…{2,}|-{3,}/g,' , ').replace(/[•●▪*#|]/g,' ').replace(/\s+/g,' ').trim();
+}
+function fixReversed(t){
+  return t.split('\n').map(l=>{const r=[...l].reverse().join('');return r.replace(/[0-9A-Za-z][0-9A-Za-z.,:%/]*[0-9A-Za-z]|[0-9A-Za-z]/g,w=>[...w].reverse().join('')).replace(/[()[\]]/g,c=>({'(':')',')':'(','[':']',']':'['}[c]))}).join('\n');
+}
+
+/* ---------- link encoding ---------- */
+const b64u=b=>{let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b};
+async function encodeExam(e){
+  const bytes=new TextEncoder().encode(JSON.stringify({t:e.title,x:e.text,s:e.split}));
+  if('CompressionStream' in window){try{const st=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u(new Uint8Array(await new Response(st).arrayBuffer()))}catch(err){}}
+  return 'p'+b64u(bytes);
+}
+async function decodeExam(code){
+  let bytes=ub64(code.slice(1));
+  if(code[0]==='z'){const st=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));bytes=new Uint8Array(await new Response(st).arrayBuffer())}
+  const o=JSON.parse(new TextDecoder().decode(bytes));
+  return {id:'shared-'+Date.now(),title:String(o.t||'מבחן'),text:String(o.x||''),split:['auto','para','one'].includes(o.s)?o.s:'auto',shared:true};
+}
+
+/* ---------- views ---------- */
+let exams=store.get('exams',[]);
+let cur=null, student=false, wantStudent=false;
+function show(v){['vHome','vEdit','vPlay'].forEach(id=>$('#'+id).hidden=id!==v);window.scrollTo(0,0);if(v!=='vPlay')stop()}
+function setStudent(on){student=on;$('#studentBar').hidden=!on;$('#teacherTools').hidden=on;$('#setBtn').hidden=on&&!!cur?.shared;$('#cTeacher').hidden=false}
+function fmtDate(ts){try{return new Date(ts).toLocaleDateString('he-IL',{day:'numeric',month:'long'})}catch(e){return ''}}
+function renderList(){
+  const L=$('#examList');
+  if(!exams.length){L.innerHTML='<div class="empty">עוד אין כאן מבחנים. אפשר להתחיל במבחן חדש או לנסות את המבחן לדוגמה.</div>';return}
+  L.innerHTML=exams.slice().sort((a,b)=>b.updated-a.updated).map(e=>`<div class="item"><div class="t"><b>${esc(e.title||'ללא שם')}</b><small>${splitParts(e.text,e.split).length} חלקים · עודכן ${esc(fmtDate(e.updated))}</small></div><button class="btn s" data-play="${esc(e.id)}">האזנה</button><button class="btn o s" data-edit="${esc(e.id)}">עריכה</button></div>`).join('');
+}
+$('#examList').addEventListener('click',e=>{const p=e.target.closest('[data-play]'),d=e.target.closest('[data-edit]');if(p){openPlayer(exams.find(x=>x.id===p.dataset.play));if(wantStudent)setStudent(true);wantStudent=false}if(d)openEditor(exams.find(x=>x.id===d.dataset.edit))});
+function goHome(){wantStudent=false;if(location.hash)history.replaceState(null,'',location.pathname+location.search);renderList();show('vHome')}
+$('#goHome').onclick=async()=>{if(student&&!(await ask('לצאת ממצב תלמיד?','המסך יחזור לתפריט הראשי.','יציאה')))return;setStudent(false);goHome()};
+$('#exitStudent').onclick=async()=>{if(await ask('לצאת ממצב תלמיד?','המסך יחזור לתפריט הראשי.','יציאה')){setStudent(false);goHome()}};
+
+/* ---------- editor ---------- */
+let edSplit='auto', editing=null;
+function openEditor(e){
+  editing=e&&!e.sample&&!e.shared?e:null;
+  $('#edHead').textContent=editing?'עריכת מבחן':'מבחן חדש';
+  $('#title').value=e?e.title:'';$('#text').value=e?e.text:'';edSplit=e?e.split:'auto';
+  $('#delExam').hidden=!editing;$('#fileMsg').hidden=true;
+  setSeg('#splitSeg',edSplit);renderParts();show('vEdit');
+}
+function setSeg(sel,v){$$(sel+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(v))))}
+$('#splitSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;edSplit=b.dataset.v;setSeg('#splitSeg',edSplit);renderParts()};
+let rpT;$('#text').addEventListener('input',()=>{clearTimeout(rpT);rpT=setTimeout(renderParts,250)});
+function renderParts(){
+  const ps=splitParts($('#text').value,edSplit);
+  $('#partsCount').textContent=ps.length?`נמצאו ${ps.length} חלקים`:'כאן תופיע החלוקה אחרי שתוסיפו טקסט.';
+  $('#parts').innerHTML=ps.map(p=>`<div><b>${esc(p.label)}</b>${esc(p.text.slice(0,90))}${p.text.length>90?'…':''}</div>`).join('');
+}
+$('#fixRev').onclick=()=>{const t=$('#text');if(!t.value.trim())return;t.value=fixReversed(t.value);renderParts();toast('הטקסט תוקן. אם עדיין משהו לא נראה טוב, אפשר ללחוץ שוב כדי לבטל.')};
+$('#cTeacher').onclick=()=>openEditor(null);$('#heroNew').onclick=()=>openEditor(null);
+$('#heroSample').onclick=()=>openPlayer(SAMPLE);
+$('#cStudent').onclick=()=>{
+  if(!exams.length){openPlayer(SAMPLE);setStudent(true);return}
+  if(exams.length===1){openPlayer(exams[0]);setStudent(true);return}
+  wantStudent=true;document.querySelector('#examList').scrollIntoView({behavior:'smooth'});toast('בחרו מבחן מהרשימה ולחצו על האזנה');
+};
+$('#cancelEdit').onclick=()=>{goHome()};
+$('#saveListen').onclick=()=>{
+  const text=$('#text').value.trim();if(!text){toast('צריך להוסיף טקסט קודם');$('#text').focus();return}
+  const title=$('#title').value.trim()||text.split('\n')[0].slice(0,50);
+  let e=editing;if(!e){e={id:'e'+Date.now().toString(36)};exams.push(e)}
+  Object.assign(e,{title,text,split:edSplit,updated:Date.now()});store.set('exams',exams);openPlayer(e);toast('נשמר במכשיר');
+};
+$('#delExam').onclick=async()=>{if(!editing)return;if(!(await ask('למחוק את המבחן?','המבחן יימחק מהמכשיר הזה. קישורים שכבר נשלחו לתלמידים ימשיכו לעבוד.','מחיקה')))return;exams=exams.filter(x=>x!==editing);store.set('exams',exams);goHome();toast('נמחק')};
+
+/* file upload */
+const loaded={};
+function loadScript(src){return loaded[src]||(loaded[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete loaded[src];rej(new Error('load'))};document.head.append(s)}))}
+async function readFile(f){
+  const msg=$('#fileMsg');msg.hidden=false;msg.textContent='קורא את הקובץ…';
+  try{
+    const name=f.name.toLowerCase();let text='';
+    if(name.endsWith('.docx')){
+      await loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js');
+      const r=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});text=r.value.replace(/\n{3,}/g,'\n\n');
+    } else if(name.endsWith('.pdf')){
+      await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+      await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js');
+      const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;const pages=[];
+      for(let i=1;i<=doc.numPages;i++){const c=await(await doc.getPage(i)).getTextContent();let s='';for(const it of c.items){s+=it.str;if(it.hasEOL)s+='\n'}pages.push(s)}
+      text=pages.join('\n\n').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n');
+    } else if(name.endsWith('.doc')){
+      msg.textContent='קובצי Word ישנים (‎.doc‎) לא נתמכים. שמרו את הקובץ ב-Word בתור ‎.docx‎ ונסו שוב.';return;
+    } else {text=await f.text()}
+    if(!text.trim()){msg.textContent='לא נמצא טקסט בקובץ. אם זה קובץ סרוק (תמונה), צריך להעתיק את הטקסט ידנית.';return}
+    $('#text').value=text.trim();if(!$('#title').value.trim())$('#title').value=f.name.replace(/\.[^.]+$/,'');
+    renderParts();msg.textContent='הטקסט נטען. כדאי לעבור עליו ולוודא שהכל תקין.';
+  }catch(err){msg.textContent='לא הצלחתי לקרוא את הקובץ. אפשר להעתיק ממנו את הטקסט ולהדביק כאן.'}
+}
+$('#pickFile').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value=''};
+const drop=$('#drop');['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)readFile(f)});
+
+/* ---------- speech ---------- */
+const synth=window.speechSynthesis;
+let voices=[], parts=[], sents=[], pi=0, si=0, playing=false, token=0, utt=null, wake=null;
+let rate=store.get('rate',1), fs=store.get('fs',22);
+function heVoices(){return voices.filter(v=>/^(he|iw)([-_]|$)/i.test(v.lang))}
+function vScore(v){const n=v.name;let s=0;if(/natural|neural/i.test(n))s+=6;if(/online/i.test(n))s+=3;if(/premium|enhanced/i.test(n))s+=4;if(/google/i.test(n))s+=2;if(!v.localService)s+=1;return s}
+function bestVoice(){const pref=store.get('voice','');const hv=heVoices();return hv.find(v=>v.voiceURI===pref)||hv.sort((a,b)=>vScore(b)-vScore(a))[0]||null}
+function loadVoices(){
+  if(!synth)return;voices=synth.getVoices();
+  const hv=heVoices(),sel=$('#voiceSel'),b=bestVoice();
+  sel.innerHTML=hv.length?hv.map(v=>`<option value="${esc(v.voiceURI)}"${b&&v.voiceURI===b.voiceURI?' selected':''}>${esc(v.name)}</option>`).join(''):'<option value="">קול עברי ברירת המחדל של המכשיר</option>';
+  $('#voiceInfo').textContent=hv.length?`נמצאו ${hv.length} קולות בעברית במכשיר.`:(voices.length?'לא נמצא קול עברי במכשיר הזה. ההקראה עלולה לא לעבוד או להישמע במבטא זר.':'');
+  updateVoiceWarn();
+}
+function updateVoiceWarn(){
+  const w=$('#voiceWarn');
+  if(!synth){w.hidden=false;w.textContent='הדפדפן הזה לא תומך בהקראה. כדאי לפתוח את האפליקציה ב-Chrome, ב-Edge או ב-Safari.';return}
+  if(voices.length&&!heVoices().length){w.hidden=false;w.textContent='לא מצאתי קול עברי במכשיר הזה. באנדרואיד: הגדרות › המרת טקסט לדיבור › Google › התקנת עברית. במחשב: מומלץ דפדפן Edge, שיש בו קולות עבריים טבעיים.';return}
+  w.hidden=true;
+}
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices;setTimeout(loadVoices,800)}
+$('#voiceSel').onchange=e=>{store.set('voice',e.target.value)};
+$('#testVoice').onclick=()=>{if(!synth)return;synth.cancel();const u=new SpeechSynthesisUtterance('שלום! כך נשמעת ההקראה במכשיר הזה.');u.lang='he-IL';const v=bestVoice();if(v)u.voice=v;u.rate=rate;synth.speak(u)};
+
+function openPlayer(e){
+  if(!e)return;cur=e;parts=splitParts(e.text,e.split);sents=parts.map(p=>splitSentences(p.text));pi=0;si=0;
+  $('#pTitle').textContent=e.title;$('#pSub').textContent=parts.length>1?`${parts.length} חלקים · לחצו על משפט כדי להתחיל ממנו`:'לחצו על משפט כדי להתחיל ממנו';
+  $('#editBtn').hidden=!!e.sample||!!e.shared;
+  $('#autoNext').checked=store.get('autoNext',false);
+  setSeg('#rateSeg',rate);document.documentElement.style.setProperty('--fs',fs+'px');
+  renderChips();renderPart();show('vPlay');updateVoiceWarn();
+}
+function renderChips(){
+  $('#chips').hidden=parts.length<2;
+  $('#chips').innerHTML=parts.map((p,i)=>`<button data-i="${i}" aria-label="${esc(p.label)}">${esc(p.short)}</button>`).join('');
+}
+const seen=new Set();
+function renderPart(){
+  const p=parts[pi];if(!p){$('#partText').textContent='אין טקסט';return}
+  $('#partLabel').textContent=p.label;$('#partPos').textContent=parts.length>1?`${pi+1} מתוך ${parts.length}`:'';
+  let h='',open=false;
+  sents[pi].forEach((s,i)=>{if(s.nl){if(open)h+='</p>';h+='<p class="ln">';open=true}h+=`<span class="sn" data-s="${i}">${esc(s.t)}</span>`});
+  if(open)h+='</p>';$('#partText').innerHTML=h;
+  $$('#chips button').forEach((b,i)=>{b.setAttribute('aria-current',String(i===pi));b.classList.toggle('done',seen.has(cur.id+':'+i)&&i!==pi)});
+  const cb=$(`#chips button[data-i="${pi}"]`);if(cb)cb.scrollIntoView({block:'nearest',inline:'center'});
+  mark();
+  $('#prevBtn').disabled=pi===0;$('#nextBtn').disabled=pi>=parts.length-1;
+}
+function mark(){$$('#partText .sn').forEach(el=>el.classList.toggle('cur',playing&&+el.dataset.s===si))}
+function setPlayingUI(){$('#icPlay').hidden=playing;$('#icPause').hidden=!playing;$('#playLbl').textContent=playing?'עצירה':'הקראה';$('#playBtn').setAttribute('aria-label',playing?'עצירה':'הקראה');mark()}
+async function keepAwake(on){try{if(on&&!wake&&navigator.wakeLock)wake=await navigator.wakeLock.request('screen');if(!on&&wake){await wake.release();wake=null}}catch(e){}}
+function speakCurrent(){
+  if(!synth){toast('הדפדפן לא תומך בהקראה');return}
+  const my=++token;synth.cancel();
+  const list=sents[pi]||[];
+  if(si>=list.length){finishPart(my);return}
+  const txt=speechText(list[si].t);
+  if(!txt){si++;speakCurrent();return}
+  utt=new SpeechSynthesisUtterance(txt);utt.lang='he-IL';const v=bestVoice();if(v)utt.voice=v;utt.rate=rate;
+  utt.onend=()=>{if(my!==token||!playing)return;si++;if(si<list.length)speakCurrent();else finishPart(my)};
+  utt.onerror=ev=>{if(my!==token)return;if(ev.error==='interrupted'||ev.error==='canceled')return;playing=false;setPlayingUI();keepAwake(false);toast('ההקראה נעצרה. נסו ללחוץ שוב.')};
+  mark();const el=$(`#partText .sn[data-s="${si}"]`);if(el)el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  setTimeout(()=>{if(my===token)synth.speak(utt)},30);
+}
+function finishPart(my){
+  seen.add(cur.id+':'+pi);
+  if($('#autoNext').checked&&pi<parts.length-1){setTimeout(()=>{if(my!==token||!playing)return;pi++;si=0;renderPart();speakCurrent()},900);return}
+  playing=false;si=0;setPlayingUI();keepAwake(false);
+  renderPart();
+  if(pi<parts.length-1)toast('סוף '+parts[pi].label+'. כשמוכנים, לחצו על "הבאה"');else toast('זה סוף הטקסט');
+}
+function play(){playing=true;setPlayingUI();keepAwake(true);speakCurrent()}
+function stop(){token++;playing=false;if(synth)synth.cancel();setPlayingUI();keepAwake(false)}
+function goPart(i){if(i<0||i>=parts.length)return;const was=playing;stop();pi=i;si=0;renderPart();if(was)play()}
+$('#playBtn').onclick=()=>{playing?stop():play()};
+$('#againBtn').onclick=()=>{stop();si=0;renderPart();play()};
+$('#sentBack').onclick=()=>{const was=playing;stop();si=Math.max(0,si-1);mark();if(was)play();else{play()}};
+$('#nextBtn').onclick=()=>goPart(pi+1);$('#prevBtn').onclick=()=>goPart(pi-1);
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(b)goPart(+b.dataset.i)};
+$('#partText').onclick=e=>{const s=e.target.closest('.sn');if(!s)return;stop();si=+s.dataset.s;play()};
+$('#rateSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;rate=+b.dataset.v;store.set('rate',rate);setSeg('#rateSeg',rate);if(playing){stop();play()}};
+$('#fsDown').onclick=()=>{fs=Math.max(16,fs-2);store.set('fs',fs);document.documentElement.style.setProperty('--fs',fs+'px')};
+$('#fsUp').onclick=()=>{fs=Math.min(40,fs+2);store.set('fs',fs);document.documentElement.style.setProperty('--fs',fs+'px')};
+$('#autoNext').onchange=e=>store.set('autoNext',e.target.checked);
+$('#editBtn').onclick=()=>openEditor(cur);
+$('#studentModeBtn').onclick=()=>{setStudent(true);toast('מצב תלמיד: רואים רק את ההקראה')};
+document.addEventListener('keydown',e=>{
+  if($('#vPlay').hidden||e.target.closest('input,textarea,select')||document.querySelector('dialog[open]'))return;
+  if(e.code==='Space'){e.preventDefault();playing?stop():play()}
+  else if(e.key==='ArrowLeft'){goPart(pi+1)}else if(e.key==='ArrowRight'){goPart(pi-1)}
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&playing&&wake===null)keepAwake(true)});
+
+/* ---------- share ---------- */
+function siteBase(){return location.href.split('#')[0]}
+$('#shareBtn').onclick=async()=>{
+  const B=$('#shareBody');
+  if(framed||!/^https?:/.test(location.protocol)){
+    B.innerHTML=`<p>שליחת קישור לתלמיד עובדת בגרסה המותקנת של האפליקציה, שמארחים באתר משלה.</p><p class="hint">בתצוגה הזאת אפשר להאזין, לבדוק את החלוקה ולהשתמש במצב תלמיד על אותו מכשיר.</p>`;
+    $('#dShare').showModal();return;
+  }
+  const code=await encodeExam(cur);const link=siteBase()+'#e='+code;
+  const msg=`${cur.title}\nלהאזנה למבחן בהקראה: ${link}`;
+  B.innerHTML=`<p>התלמיד יקבל קישור שפותח את המבחן ישר בהקראה, בלי אפשרות לערוך. לא צריך להתקין או להירשם.</p>
+  <div class="out">
+    <a class="btn g" id="waLink" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">שליחה בווטסאפ</a>
+    <button class="btn o" id="copyLink">העתקת הקישור</button>
+    ${navigator.share?'<button class="btn o" id="sysShare">שיתוף באפליקציה אחרת</button>':''}
+  </div>
+  ${link.length>6000?'<p class="warn">המבחן ארוך, ולכן הקישור ארוך. בווטסאפ זה עובד, אבל בחלק מהאפליקציות האחרות הקישור עלול להיחתך.</p>':''}
+  <p class="hint">הטקסט נשמר בתוך הקישור עצמו ולא נשלח לשום שרת.</p>`;
+  $('#copyLink').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast('הקישור הועתק')}catch(e){toast('לא הצלחתי להעתיק')}};
+  const ss=$('#sysShare');if(ss)ss.onclick=async()=>{try{await navigator.share({title:cur.title,text:'להאזנה למבחן בהקראה',url:link})}catch(e){}};
+  $('#dShare').showModal();
+};
+
+/* ---------- MP3 (Google Cloud Text-to-Speech) ---------- */
+const G='https://texttospeech.googleapis.com/v1/';
+// מפתח Google של האפליקציה: כשהוא מוגדר, כל המורים יוצרים קובצי שמע בלי להגדיר דבר
+const APP_KEY='';
+function gKey(){return store.get('gkey','')||APP_KEY}
+async function gErr(r){let m='';try{m=(await r.json()).error.message}catch(e){}
+  if(r.status===400&&/API key/i.test(m))return new Error('המפתח לא תקין. בדקו שהעתקתם אותו במלואו.');
+  if(r.status===403)return new Error('Google דחה את הבקשה. צריך לוודא שה-API מופעל, שיש חשבון חיוב, ושהמפתח מורשה לכתובת הזאת.');
+  if(r.status===429)return new Error('יותר מדי בקשות. נסו שוב בעוד דקה.');
+  return new Error('שגיאה מ-Google'+(m?': '+m:''))}
+async function gVoices(key){const r=await fetch(G+'voices?languageCode=he-IL&key='+encodeURIComponent(key));if(!r.ok)throw await gErr(r);const j=await r.json();return (j.voices||[]).filter(v=>(v.languageCodes||[]).some(c=>/^he-IL$/i.test(c)))}
+const vRank=n=>/Chirp3-HD/.test(n)?4:/Neural2/.test(n)?3:/Wavenet/.test(n)?2:/Standard/.test(n)?1:0;
+function fillGVoices(list){const sel=$('#gVoice'),pref=store.get('gvoice','');list.sort((a,b)=>vRank(b.name)-vRank(a.name)||a.name.localeCompare(b.name));
+  const nice=v=>{const g=v.ssmlGender==='FEMALE'?'קול נשי':v.ssmlGender==='MALE'?'קול גברי':'קול';const k=/Chirp3-HD/.test(v.name)?'איכות גבוהה מאוד':/Neural2|Wavenet/.test(v.name)?'איכות גבוהה':'רגיל';return `${g} · ${k} (${v.name.replace('he-IL-','')})`};
+  sel.innerHTML=list.map(v=>`<option value="${esc(v.name)}">${esc(nice(v))}</option>`).join('');
+  const def=list.find(v=>v.name===pref)||list.find(v=>/Wavenet/.test(v.name))||list[0];if(def){sel.value=def.name;store.set('gvoice',def.name)}}
+$('#gVoice').onchange=e=>store.set('gvoice',e.target.value);
+$('#gCheck').onclick=async()=>{const k=$('#gKey').value.trim();const m=$('#gMsg');if(!k){m.textContent='הדביקו מפתח קודם';return}
+  if(framed){m.textContent='בתצוגה הזאת אין גישה לשירותים חיצוניים. בדיקת המפתח עובדת בגרסה המותקנת.';return}
+  m.textContent='בודק…';try{const l=await gVoices(k);if(!l.length)throw new Error('לא נמצאו קולות בעברית');store.set('gkey',k);fillGVoices(l);m.textContent=`המפתח עובד. נמצאו ${l.length} קולות בעברית.`}catch(e){m.textContent=e.message}};
+$('#gForget').onclick=()=>{store.set('gkey','');$('#gKey').value='';$('#gVoice').innerHTML='<option value="">יש להזין מפתח ולבדוק</option>';$('#gMsg').textContent='המפתח נמחק מהמכשיר'};
+const ssmlEsc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function gChunks(partIdx,useSsml){
+  const idxs=partIdx==null?parts.map((_,i)=>i):[partIdx];const enc=new TextEncoder();const chunks=[];let buf='';
+  const lim=useSsml?4200:4600;
+  const add=piece=>{if(enc.encode(buf+piece).length>lim&&buf){chunks.push(buf);buf=''}buf+=piece};
+  for(const i of idxs){sents[i].forEach(s=>{const t=speechText(s.t);if(t)add(useSsml?ssmlEsc(t)+'<break time="350ms"/> ':t+' ')});if(useSsml)add('<break time="1500ms"/> ');else add('\n\n')}
+  if(buf.trim())chunks.push(buf);
+  return chunks.map(c=>useSsml?'<speak>'+c+'</speak>':c);
+}
+async function gSynth(key,voice,chunk,useSsml){
+  const audioConfig={audioEncoding:'MP3'};if(!/Chirp/.test(voice))audioConfig.speakingRate=Math.min(1.2,Math.max(.75,rate));
+  const r=await fetch(G+'text:synthesize?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:useSsml?{ssml:chunk}:{text:chunk},voice:{languageCode:'he-IL',name:voice},audioConfig})});
+  if(!r.ok)throw await gErr(r);return ub64((await r.json()).audioContent.replace(/\+/g,'-').replace(/\//g,'_'));
+}
+let mp3Url=null, recCancel=null, lastResults=null;
+const isMobile=/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const canRecord=!framed&&!isMobile&&!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)&&!!window.MediaStream&&!!(window.AudioContext||window.webkitAudioContext);
+const safeName=s=>String(s||'הקראה').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'הקראה';
+$('#mp3Btn').onclick=()=>{
+  const B=$('#mp3Body');
+  if(framed){B.innerHTML='<p>יצירת קבצים עובדת בגרסה של האפליקציה שנמצאת באתר משלה.</p><p class="hint">בתצוגה הזאת הדפדפן לא מאפשר הקלטה, הורדה או גישה לשירותים חיצוניים.</p>';$('#dMp3').showModal();return}
+  B.innerHTML=`<p style="margin-top:0">יוצרים קבצים למחשב של התלמיד, גם אם אין בו אינטרנט: נגן עם כפתור לכל שאלה, קובצי MP3 לכל שאלה, או MP3 אחד של הכל.</p>
+  ${gKey()?`<div class="method"><h4>יצירת קובץ שמע</h4><p>לוקח בדרך כלל פחות מדקה.</p><button class="btn" id="gGo">יצירת הקבצים</button></div>`:''}
+  ${canRecord?`<div class="method"><h4>${gKey()?'או: הקלטה מהקול של המחשב':'הקלטה מהקול של המחשב'}</h4><p>חינם ובלי הרשמה. ההקלטה נמשכת כמו ההקראה עצמה, ובזמן הזה לא כדאי להשמיע צלילים אחרים במחשב.</p><button class="btn ${gKey()?'o':''}" id="recGo">התחלת הקלטה</button><details class="help"><summary>מה יקרה בלחיצה</summary><ol><li>ייפתח חלון שיתוף של הדפדפן. בוחרים בו <b>המסך כולו</b>.</li><li>מסמנים <b>שיתוף אודיו של המערכת</b> (Share system audio) ולוחצים שיתוף.</li><li>האפליקציה מקריאה ומקליטה שאלה אחרי שאלה. בסוף מופיעים הקבצים להורדה.</li></ol><p class="hint">עובד במחשב Windows עם Chrome או Edge.</p></details></div>`:''}
+  ${!gKey()&&!canRecord?`<div class="method"><h4>יוצרים את הקובץ במחשב</h4><p>קובץ שמע יוצרים במחשב Windows עם Chrome או Edge: פותחים בו את אותו הקישור ולוחצים כאן על "קובץ שמע להורדה". בטלפון אפשר להאזין ולשלוח לתלמיד קישור.</p></div>`:''}
+  <div id="mkOut"></div>`;
+  const r=$('#recGo');if(r)r.onclick=()=>recordAll();
+  const g=$('#gGo');if(g)g.onclick=()=>makeGoogle();
+  const t=$('#toSet');if(t)t.onclick=()=>{$('#dMp3').close();openSettings()};
+  if(lastResults&&lastResults.id===cur.id)showResults(lastResults.res);
+  $('#dMp3').showModal();
+};
+$('#dMp3').addEventListener('close',()=>{if(recCancel)recCancel()});
+function busy(on){$$('#mp3Body .method button').forEach(b=>b.disabled=on)}
+
+/* --- files: zip, offline player --- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(files){ // files: [{name, data:Uint8Array}] stored, UTF-8 names
+  const te=new TextEncoder(),chunks=[],cd=[];let off=0;
+  const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+  for(const f of files){const nm=te.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    chunks.push(new Uint8Array(h.buffer),nm,f.data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cd.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+sz}
+  const cdSize=cd.reduce((n,u)=>n+u.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdSize,true);e.setUint32(16,off,true);
+  return new Blob([...chunks,...cd,new Uint8Array(e.buffer)],{type:'application/zip'});
+}
+const joinU8=arr=>{const n=arr.reduce((s,a)=>s+a.length,0),o=new Uint8Array(n);let p=0;for(const a of arr){o.set(a,p);p+=a.length}return o};
+async function u8ToB64(u){return await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.readAsDataURL(new Blob([u]))})}
+async function makePlayer(title,res){
+  const items=[];for(const r of res)items.push({l:r.label,t:r.text,a:await u8ToB64(r.data)});
+  const data=JSON.stringify({title,items}).replace(/</g,'\\u003c');
+  return new Blob([`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<style>*{box-sizing:border-box}body{margin:0;font:20px/1.7 "Segoe UI",Arial,sans-serif;background:#fff;color:#141a33}header{background:#1f3a93;color:#fff;padding:16px 20px}h1{margin:0;font-size:28px}
+.qs{display:flex;flex-wrap:wrap;gap:10px;padding:16px 20px;border-bottom:1px solid #d8def0}.qs button{min-width:56px;min-height:52px;border-radius:999px;border:2px solid #d8def0;background:#fff;font:700 18px inherit;font-family:inherit;padding:0 16px;cursor:pointer}.qs button.on{background:#1f3a93;border-color:#1f3a93;color:#fff}.qs button.done{background:#eef2fc}
+main{max-width:900px;margin:0 auto;padding:20px}.lab{font-weight:700;color:#1f3a93;font-size:22px;margin-bottom:8px}.txt{white-space:pre-wrap;font-size:var(--fs,24px);line-height:1.8;background:#fff;border:1px solid #d8def0;border-radius:18px;padding:20px}
+.bar{position:sticky;bottom:0;background:#fff;border-top:1px solid #d8def0;padding:14px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}.bar button{min-height:56px;min-width:56px;border-radius:16px;border:2px solid #d8def0;background:#fff;font:700 18px inherit;font-family:inherit;padding:0 18px;cursor:pointer}
+.bar .play{background:#ffd633;border-color:#ffd633;min-width:120px;font-size:22px}.bar .sp[aria-pressed=true]{background:#1f3a93;color:#fff;border-color:#1f3a93}.prog{height:8px;background:#eef2fc;border-radius:9px;overflow:hidden;margin:14px 0 0}.prog i{display:block;height:100%;width:0;background:#1f3a93}
+button:focus-visible{outline:3px solid #ffd633;outline-offset:2px}footer{text-align:center;font-size:13px;color:#525a78;padding:12px 12px 90px}</style></head><body>
+<header><h1 id="ti"></h1></header><nav class="qs" id="qs"></nav><main><div class="lab" id="lb"></div><div class="txt" id="tx"></div><div class="prog"><i id="pg"></i></div></main>
+<div class="bar"><button id="pv">הקודמת</button><button id="bk">10 שניות אחורה</button><button class="play" id="pl">▶ השמעה</button><button id="ag">שוב מההתחלה</button><button id="nx">הבאה</button>
+<span><button class="sp" data-r="0.8">איטי</button> <button class="sp" data-r="1">רגיל</button> <button class="sp" data-r="1.2">מהיר</button></span><button id="fm">א-</button><button id="fp">א+</button></div>
+<footer>נוצר במקריאון · פותח על ידי סתיו בלוסטוצקי</footer>
+<script>{const D=${data};const $=s=>document.querySelector(s);const au=new Audio();let i=0,rate=1,fs=24;const seen=new Set();
+$('#ti').textContent=D.title;document.title=D.title;
+function chips(){$('#qs').innerHTML='';D.items.forEach((it,k)=>{const b=document.createElement('button');b.textContent=it.l;b.className=(k===i?'on':'')+(seen.has(k)&&k!==i?' done':'');b.onclick=()=>go(k,true);$('#qs').append(b)})}
+function go(k,auto){if(k<0||k>=D.items.length)return;i=k;au.pause();au.src='data:audio/mpeg;base64,'+D.items[k].a;au.playbackRate=rate;$('#lb').textContent=D.items[k].l+'  ('+(k+1)+' מתוך '+D.items.length+')';$('#tx').textContent=D.items[k].t;chips();$('#pv').disabled=k===0;$('#nx').disabled=k===D.items.length-1;if(auto)play()}
+function play(){au.playbackRate=rate;au.play().catch(()=>{})}
+au.onplay=()=>$('#pl').textContent='❚❚ עצירה';au.onpause=()=>$('#pl').textContent='▶ השמעה';au.onended=()=>{seen.add(i);chips()};
+au.ontimeupdate=()=>{$('#pg').style.width=(au.duration?au.currentTime/au.duration*100:0)+'%'};
+$('#pl').onclick=()=>au.paused?play():au.pause();$('#ag').onclick=()=>{au.currentTime=0;play()};$('#bk').onclick=()=>{au.currentTime=Math.max(0,au.currentTime-10)};
+$('#pv').onclick=()=>go(i-1,true);$('#nx').onclick=()=>go(i+1,true);
+document.querySelectorAll('.sp').forEach(b=>{b.setAttribute('aria-pressed',String(+b.dataset.r===rate));b.onclick=()=>{rate=+b.dataset.r;au.playbackRate=rate;document.querySelectorAll('.sp').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}});
+$('#fm').onclick=()=>{fs=Math.max(16,fs-2);document.body.style.setProperty('--fs',fs+'px')};$('#fp').onclick=()=>{fs=Math.min(44,fs+2);document.body.style.setProperty('--fs',fs+'px')};
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();au.paused?play():au.pause()}else if(e.key==='ArrowLeft')go(i+1,true);else if(e.key==='ArrowRight')go(i-1,true)});
+go(0,false)}</`+`script></body></html>`],{type:'text/html'});
+}
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
+function showResults(res){
+  lastResults={id:cur.id,res};
+  const out=$('#mkOut'),base=safeName(cur.title);
+  const all=new Blob(res.map(r=>r.data),{type:'audio/mpeg'});if(mp3Url)URL.revokeObjectURL(mp3Url);mp3Url=URL.createObjectURL(all);
+  const file=new File([all],base+'.mp3',{type:'audio/mpeg'});const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+  const mb=(all.size/1048576).toFixed(1);
+  out.innerHTML=`<div class="out"><b>הקבצים מוכנים (${mb} MB)</b><audio controls src="${mp3Url}"></audio>
+    <button class="btn" id="dlPlayer">נגן לתלמיד (קובץ אחד, עובד בלי אינטרנט)</button>
+    ${res.length>1?'<button class="btn o" id="dlZip">MP3 נפרד לכל שאלה (קובץ ZIP)</button>':''}
+    <button class="btn o" id="dlAll">MP3 אחד של כל המבחן</button>
+    ${canShare?'<button class="btn g" id="shFile">שליחת ה-MP3 בווטסאפ</button>':''}</div>
+    <p class="hint">מעתיקים את הקובץ לדיסק און קי ופותחים אותו במחשב של התלמיד. את הנגן פותחים בלחיצה כפולה, והוא נפתח בדפדפן בלי צורך באינטרנט. בנגן יש כפתור לכל שאלה, השמעה חוזרת והאטה.</p>`;
+  $('#dlPlayer').onclick=async e=>{e.target.disabled=true;try{dl(await makePlayer(cur.title||'מבחן',res),base+' - נגן.html')}finally{e.target.disabled=false}};
+  const z=$('#dlZip');if(z)z.onclick=()=>dl(makeZip(res.map((r,k)=>({name:String(k+1).padStart(2,'0')+' - '+safeName(r.label)+'.mp3',data:r.data}))),base+' - MP3.zip');
+  $('#dlAll').onclick=()=>dl(all,base+'.mp3');
+  const sh=$('#shFile');if(sh)sh.onclick=async()=>{try{await navigator.share({files:[file],title:base})}catch(e){}};
+}
+
+/* --- recording from the computer's voice --- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function speakOnce(text){return new Promise(res=>{const u=new SpeechSynthesisUtterance(text);u.lang='he-IL';const v=bestVoice();if(v)u.voice=v;u.rate=rate;let done=false;const guard=setTimeout(()=>fin(),Math.max(15000,text.length*250));const fin=()=>{if(!done){done=true;clearTimeout(guard);res()}};u.onend=fin;u.onerror=fin;window.__recU=u;synth.speak(u)})}
+async function recordAll(){
+  const out=$('#mkOut');stop();
+  if(!synth){out.innerHTML='<p class="warn">הדפדפן הזה לא תומך בהקראה.</p>';return}
+  let stream;
+  try{stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include',selfBrowserSurface:'include',surfaceSwitching:'exclude'})}
+  catch(e){out.innerHTML='<p class="warn">ההקלטה לא התחילה, כי השיתוף בוטל או נחסם.</p>';return}
+  const at=stream.getAudioTracks()[0];const endAll=()=>stream.getTracks().forEach(t=>t.stop());
+  if(!at){endAll();out.innerHTML='<p class="warn">לא שותף שמע. נסו שוב: בוחרים "המסך כולו" ומסמנים "שיתוף אודיו של המערכת".</p>';return}
+  try{await loadScript('lame.min.js')}catch(e){endAll();out.innerHTML='<p class="warn">לא הצלחתי לטעון את רכיב ה-MP3. בדקו את החיבור לאינטרנט ונסו שוב.</p>';return}
+  busy(true);let cancelled=false;recCancel=()=>{cancelled=true;synth.cancel()};at.addEventListener('ended',()=>{cancelled=true;synth.cancel()});
+  const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
+  let enc=null,bufs=null;const res=[];let peak=0;
+  const startPart=i=>{if(enc)closePart();enc=new lamejs.Mp3Encoder(1,ac.sampleRate,64);bufs=[];res.push({label:parts[i].label,text:parts[i].text,bufs})};
+  const closePart=()=>{const t=enc.flush();if(t.length)bufs.push(new Uint8Array(t));enc=null};
+  const src=ac.createMediaStreamSource(new MediaStream([at]));const proc=ac.createScriptProcessor(4096,2,1);const mute=ac.createGain();mute.gain.value=0;
+  proc.onaudioprocess=ev=>{if(!enc)return;const ib=ev.inputBuffer,n=ib.length,ch=ib.numberOfChannels;const a=ib.getChannelData(0),b=ch>1?ib.getChannelData(1):a;const s=new Int16Array(n);
+    for(let k=0;k<n;k++){const v=(a[k]+b[k])/2;const av=v<0?-v:v;if(av>peak)peak=av;s[k]=v<-1?-32768:v>1?32767:v*32767}
+    for(let k=0;k<n;k+=1152){const o=enc.encodeBuffer(s.subarray(k,k+1152));if(o.length)bufs.push(new Uint8Array(o))}};
+  src.connect(proc);proc.connect(mute);mute.connect(ac.destination);
+  const total=sents.reduce((n,l)=>n+l.length,0);let doneN=0;
+  out.innerHTML=`<p><b>מקליט…</b> <span id="recInfo"></span></p><div class="prog"><i id="pg"></i></div><p class="hint">אפשר להשאיר את החלון פתוח ולחכות. ההקראה נשמעת גם ברמקולים.</p><button class="btn o s" id="recStop">עצירת ההקלטה</button>`;
+  $('#recStop').onclick=()=>{cancelled=true;synth.cancel()};
+  keepAwake(true);
+  const cleanup=()=>{src.disconnect();proc.disconnect();endAll();ac.close();recCancel=null;keepAwake(false);busy(false)};
+  for(let i=0;i<parts.length&&!cancelled;i++){
+    startPart(i);await sleep(500);
+    for(const s of sents[i]){if(cancelled)break;const t=speechText(s.t);if(t){$('#recInfo').textContent=parts[i].label;await speakOnce(t)}doneN++;$('#pg').style.width=(doneN/total*100)+'%';
+      if(doneN===3&&peak<0.003){cancelled=true;synth.cancel();cleanup();out.innerHTML='<p class="warn">ההקלטה שקטה: נראה שהשמע של המערכת לא שותף. נסו שוב, בחרו "המסך כולו" וסמנו "שיתוף אודיו של המערכת".</p>';return}}
+    await sleep(900);
+  }
+  if(enc)closePart();cleanup();
+  const done=res.map(r=>({label:r.label,text:r.text,data:joinU8(r.bufs)})).filter(r=>r.data.length);
+  if(!done.length||peak<0.003){out.innerHTML='<p class="warn">לא נקלט שמע. נסו שוב, ובחלון השיתוף סמנו "שיתוף אודיו של המערכת".</p>';return}
+  showResults(done);
+  if(cancelled)out.insertAdjacentHTML('afterbegin','<p class="warn">ההקלטה נעצרה לפני הסוף, והקבצים מכילים רק את מה שהוקלט עד אז.</p>');
+}
+async function makeGoogle(){
+  const out=$('#mkOut');const voice=store.get('gvoice','he-IL-Wavenet-A');const useSsml=!/Chirp/.test(voice);
+  const jobs=parts.map((p,i)=>({i,chunks:gChunks(i,useSsml)}));const total=jobs.reduce((n,j)=>n+j.chunks.length,0);let n=0;
+  out.innerHTML='<p>מכין את הקבצים…</p><div class="prog"><i id="pg"></i></div>';busy(true);
+  try{const res=[];for(const j of jobs){const b=[];for(const c of j.chunks){b.push(await gSynth(gKey(),voice,c,useSsml));n++;$('#pg').style.width=(n/total*100)+'%'}res.push({label:parts[j.i].label,text:parts[j.i].text,data:joinU8(b)})}showResults(res)}
+  catch(e){out.innerHTML=`<p class="warn">${esc(e.message||'משהו השתבש. נסו שוב.')}</p>`}
+  finally{busy(false)}
+}
+
+/* ---------- settings ---------- */
+function openSettings(){loadVoices();$('#gKey').value=store.get('gkey','');$('#gMsg').textContent=framed?'בתצוגה הזאת אין גישה לשירותים חיצוניים, ולכן יצירת MP3 עובדת רק בגרסה המותקנת.':'';$('#dSet').showModal();if(gKey()&&!framed&&$('#gVoice').options.length<2)gVoices(gKey()).then(fillGVoices).catch(()=>{})}
+$('#setBtn').onclick=openSettings;
+
+/* ---------- install ---------- */
+let deferred=null;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#installBtn').hidden=false});
+if(!framed&&!standalone&&isIOS)$('#installBtn').hidden=false;
+$('#installBtn').onclick=async()=>{
+  if(deferred){deferred.prompt();const r=await deferred.userChoice;deferred=null;$('#installBtn').hidden=true;if(r.outcome==='accepted')toast('האפליקציה הותקנה');return}
+  $('#installBody').innerHTML='<ol style="padding-inline-start:20px;font-size:17px"><li>לוחצים על כפתור השיתוף של Safari (ריבוע עם חץ למעלה).</li><li>בוחרים "הוספה למסך הבית".</li><li>לוחצים "הוספה". האייקון של מקריאון יופיע במסך הבית.</li></ol>';$('#dInstall').showModal();
+};
+window.addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
+if('serviceWorker' in navigator&&!framed&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+/* ---------- start ---------- */
+async function boot(){
+  const h=location.hash;
+  if(h.startsWith('#e=')){
+    try{const e=await decodeExam(h.slice(3));openPlayer(e);setStudent(true);return}
+    catch(err){toast('הקישור לא תקין או נקטע')}
+  }
+  renderList();show('vHome');
+}
+window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#e='))boot()});
+boot();
+}
+</script>
+</body>
+</html>
