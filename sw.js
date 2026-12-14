@@ -1,4 +1,4 @@
-const CACHE = 'makrion-v2';
+const CACHE = 'makrion-v3';
 const SHELL = ['./', './index.html', './lame.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
