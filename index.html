@@ -347,7 +347,7 @@ footer{padding:18px 0 calc(18px + env(safe-area-inset-bottom));text-align:center
   <label class="f" for="fxSay">איך להקריא אותה</label>
   <input class="in" id="fxSay" autocomplete="off" spellcheck="false" style="font-size:22px">
   <div class="nq" id="fxNq"><button type="button" data-n="ָ" aria-label="קמץ" title="קמץ">◌ָ</button><button type="button" data-n="ַ" aria-label="פתח" title="פתח">◌ַ</button><button type="button" data-n="ֵ" aria-label="צירה" title="צירה">◌ֵ</button><button type="button" data-n="ֶ" aria-label="סגול" title="סגול">◌ֶ</button><button type="button" data-n="ִ" aria-label="חיריק" title="חיריק">◌ִ</button><button type="button" data-n="ֹ" aria-label="חולם" title="חולם">◌ֹ</button><button type="button" data-n="ֻ" aria-label="קובוץ" title="קובוץ">◌ֻ</button><button type="button" data-n="ְ" aria-label="שווא" title="שווא">◌ְ</button><button type="button" data-n="ּ" aria-label="דגש" title="דגש">◌ּ</button><button type="button" data-n="ׁ" aria-label="שין ימנית" title="שין ימנית">◌ׁ</button><button type="button" data-n="ׂ" aria-label="שין שמאלית" title="שין שמאלית">◌ׂ</button></div>
-  <p class="hint">אפשר לכתוב בכתיב מלא (למשל "סיפר" במקום "ספר"), להוסיף ניקוד בכפתורים, או לכתוב כמו שזה נשמע. מילה עם אות בהתחלה, כמו "בספר", מתקנים בנפרד. התלמיד ימשיך לראות את המילה המקורית. התיקון נשמר במכשיר הזה, חל על כל המבחנים, ונכנס לקישורים ולקובצי שמע שיוצרים מעכשיו.</p>
+  <p class="hint">אפשר לכתוב בכתיב מלא (למשל "סיפר" במקום "ספר"), או לכתוב כמו שזה נשמע. כדי לנקד אות, לוחצים בתיבה מיד אחרי האות ואז על הניקוד. אם הניקוד לא משנה את ההגייה, הקול במכשיר לא קורא ניקוד, וכתיב מלא יעבוד טוב יותר. מילה עם אות בהתחלה, כמו "בספר", מתקנים בנפרד. התלמיד ימשיך לראות את המילה המקורית. התיקון נשמר במכשיר הזה, חל על כל המבחנים, ונכנס לקישורים ולקובצי שמע שיוצרים מעכשיו.</p>
   <div class="row" style="margin-top:10px"><button class="btn o s" id="fxTest">השמעה</button><button class="btn s" id="fxSave">שמירה</button><button class="btn o s" id="fxDel" hidden>ביטול התיקון</button></div>
 </div></dialog>
 <dialog id="dAsk"><div class="dh"><h3 id="askT"></h3></div><div class="db"><p id="askP"></p><div class="row"><button class="btn" id="askYes"></button><button class="btn o" data-close>ביטול</button></div></div></dialog>
@@ -603,11 +603,19 @@ function speakCurrent(){
   if(si>=list.length){finishPart(my);return}
   const txt=speechText(list[si].t);
   if(!txt){si++;speakCurrent();return}
-  utt=new SpeechSynthesisUtterance(txt);utt.lang='he-IL';const v=bestVoice();if(v)utt.voice=v;utt.rate=rate;
-  utt.onend=()=>{if(my!==token||!playing)return;si++;if(si<list.length)speakCurrent();else finishPart(my)};
-  utt.onerror=ev=>{if(my!==token)return;if(ev.error==='interrupted'||ev.error==='canceled')return;playing=false;setPlayingUI();keepAwake(false);toast('ההקראה נעצרה. נסו ללחוץ שוב.')};
   mark();const el=$(`#partText .sn[data-s="${si}"]`);if(el)el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-  setTimeout(()=>{if(my===token)synth.speak(utt)},30);
+  sayUtt(txt,false,my,list);
+}
+const NQ_RE=/[\u0591-\u05BD\u05BF-\u05C2\u05C4-\u05C7]/;
+const stripNq=t=>t.replace(/[\u0591-\u05BD\u05BF-\u05C2\u05C4-\u05C7]/g,'');
+let nqWarned=false;
+function nqWarn(always){if(nqWarned&&!always)return;nqWarned=true;toast('נראה שהקול במכשיר הזה לא קורא ניקוד. אפשר לתקן בכתיב מלא, למשל "סיפר" במקום "ספר".')}
+function sayUtt(txt,stripped,my,list){
+  utt=new SpeechSynthesisUtterance(txt);utt.lang='he-IL';const v=bestVoice();if(v)utt.voice=v;utt.rate=rate;let t0=0;
+  const retry=()=>{nqWarn();sayUtt(stripNq(txt),true,my,list)};
+  utt.onend=()=>{if(my!==token||!playing)return;if(!stripped&&NQ_RE.test(txt)&&performance.now()-t0<300)return retry();si++;if(si<list.length)speakCurrent();else finishPart(my)};
+  utt.onerror=ev=>{if(my!==token)return;if(ev.error==='interrupted'||ev.error==='canceled')return;if(!stripped&&NQ_RE.test(txt))return retry();playing=false;setPlayingUI();keepAwake(false);toast('ההקראה נעצרה. נסו ללחוץ שוב.')};
+  setTimeout(()=>{if(my===token){t0=performance.now();synth.speak(utt)}},stripped?80:30);
 }
 function finishPart(my){
   seen.add(cur.id+':'+pi);
@@ -616,7 +624,7 @@ function finishPart(my){
   renderPart();
   if(pi<parts.length-1)toast('סוף '+parts[pi].label+'. כשמוכנים, לחצו על "הבאה"');else toast('זה סוף הטקסט');
 }
-function play(){playing=true;setPlayingUI();keepAwake(true);speakCurrent()}
+function play(){if(fixing)setFixing(false);playing=true;setPlayingUI();keepAwake(true);speakCurrent()}
 function stop(){token++;playing=false;if(synth)synth.cancel();setPlayingUI();keepAwake(false)}
 function goPart(i){if(i<0||i>=parts.length)return;const was=playing;stop();pi=i;si=0;renderPart();if(was)play()}
 $('#playBtn').onclick=()=>{playing?stop():play()};
@@ -632,7 +640,11 @@ $('#fixBtn').onclick=()=>setFixing(!fixing);
 $('#fixDone').onclick=()=>setFixing(false);
 function openFix(w){fxW=w;const m=fixMap();$('#fxWord').textContent=w;$('#fxSay').value=Object.prototype.hasOwnProperty.call(m,w)?m[w]:w;$('#fxDel').hidden=!Object.prototype.hasOwnProperty.call(m,w);$('#dFix').showModal();setTimeout(()=>{const i=$('#fxSay');i.focus();i.setSelectionRange(i.value.length,i.value.length)},50)}
 $('#fxNq').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=$('#fxSay');const a=i.selectionStart??i.value.length,z=i.selectionEnd??a;i.setRangeText(b.dataset.n,a,z,'end');i.focus()};
-function sayWord(t){if(!synth||!t)return;synth.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='he-IL';const v=bestVoice();if(v)u.voice=v;u.rate=rate;synth.speak(u)}
+function sayWord(t){if(!synth){toast('הדפדפן לא תומך בהקראה');return}if(!t)return;token++;playing=false;setPlayingUI();synth.cancel();
+  setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang='he-IL';const v=bestVoice();if(v)u.voice=v;u.rate=rate;let t0=0;
+    u.onend=()=>{if(NQ_RE.test(t)&&performance.now()-t0<300)nqWarn(true)};
+    u.onerror=e=>{if(e.error==='interrupted'||e.error==='canceled')return;if(NQ_RE.test(t))nqWarn(true);else toast('ההשמעה לא עבדה. נסו שוב.')};
+    t0=performance.now();synth.speak(u)},120)}
 $('#fxTest').onclick=()=>sayWord($('#fxSay').value.trim());
 $('#fxSay').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#fxSave').click()}};
 function dropFix(w){delete fixes[w];if(cur&&cur.fix)delete cur.fix[w]}
@@ -798,7 +810,8 @@ function showResults(res){
 
 /* --- recording from the computer's voice --- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function speakOnce(text){return new Promise(res=>{const u=new SpeechSynthesisUtterance(text);u.lang='he-IL';const v=bestVoice();if(v)u.voice=v;u.rate=rate;let done=false;const guard=setTimeout(()=>fin(),Math.max(15000,text.length*250));const fin=()=>{if(!done){done=true;clearTimeout(guard);res()}};u.onend=fin;u.onerror=fin;window.__recU=u;synth.speak(u)})}
+function speakOnce(text){return speakOnce1(text).then(fast=>{if(fast&&NQ_RE.test(text))return speakOnce1(stripNq(text))})}
+function speakOnce1(text){return new Promise(res=>{const t0=performance.now();const u=new SpeechSynthesisUtterance(text);u.lang='he-IL';const v=bestVoice();if(v)u.voice=v;u.rate=rate;let done=false;const guard=setTimeout(()=>fin(),Math.max(15000,text.length*250));const fin=(bad)=>{if(!done){done=true;clearTimeout(guard);res(bad===true||performance.now()-t0<300)}};u.onend=()=>fin();u.onerror=()=>fin(true);window.__recU=u;synth.speak(u)})}
 async function recordAll(){
   const out=$('#mkOut');stop();
   if(!synth){out.innerHTML='<p class="warn">הדפדפן הזה לא תומך בהקראה.</p>';return}
