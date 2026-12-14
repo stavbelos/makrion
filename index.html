@@ -347,7 +347,7 @@ footer{padding:18px 0 calc(18px + env(safe-area-inset-bottom));text-align:center
   <label class="f" for="fxSay">איך להקריא אותה</label>
   <input class="in" id="fxSay" autocomplete="off" spellcheck="false" style="font-size:22px">
   <div class="nq" id="fxNq"><button type="button" data-n="ָ" aria-label="קמץ" title="קמץ">◌ָ</button><button type="button" data-n="ַ" aria-label="פתח" title="פתח">◌ַ</button><button type="button" data-n="ֵ" aria-label="צירה" title="צירה">◌ֵ</button><button type="button" data-n="ֶ" aria-label="סגול" title="סגול">◌ֶ</button><button type="button" data-n="ִ" aria-label="חיריק" title="חיריק">◌ִ</button><button type="button" data-n="ֹ" aria-label="חולם" title="חולם">◌ֹ</button><button type="button" data-n="ֻ" aria-label="קובוץ" title="קובוץ">◌ֻ</button><button type="button" data-n="ְ" aria-label="שווא" title="שווא">◌ְ</button><button type="button" data-n="ּ" aria-label="דגש" title="דגש">◌ּ</button><button type="button" data-n="ׁ" aria-label="שין ימנית" title="שין ימנית">◌ׁ</button><button type="button" data-n="ׂ" aria-label="שין שמאלית" title="שין שמאלית">◌ׂ</button></div>
-  <p class="hint">אפשר לכתוב בכתיב מלא (למשל "סיפר" במקום "ספר"), להוסיף ניקוד בכפתורים, או לכתוב כמו שזה נשמע. התלמיד ימשיך לראות את המילה המקורית. התיקון נשמר במכשיר הזה, חל על כל המבחנים, ונכנס לקישורים ולקובצי שמע שיוצרים מעכשיו.</p>
+  <p class="hint">אפשר לכתוב בכתיב מלא (למשל "סיפר" במקום "ספר"), להוסיף ניקוד בכפתורים, או לכתוב כמו שזה נשמע. מילה עם אות בהתחלה, כמו "בספר", מתקנים בנפרד. התלמיד ימשיך לראות את המילה המקורית. התיקון נשמר במכשיר הזה, חל על כל המבחנים, ונכנס לקישורים ולקובצי שמע שיוצרים מעכשיו.</p>
   <div class="row" style="margin-top:10px"><button class="btn o s" id="fxTest">השמעה</button><button class="btn s" id="fxSave">שמירה</button><button class="btn o s" id="fxDel" hidden>ביטול התיקון</button></div>
 </div></dialog>
 <dialog id="dAsk"><div class="dh"><h3 id="askT"></h3></div><div class="db"><p id="askP"></p><div class="row"><button class="btn" id="askYes"></button><button class="btn o" data-close>ביטול</button></div></div></dialog>
@@ -549,7 +549,7 @@ let voices=[], parts=[], sents=[], pi=0, si=0, playing=false, token=0, utt=null,
 let rate=store.get('rate',1), fs=store.get('fs',22);
 function heVoices(){return voices.filter(v=>/^(he|iw)([-_]|$)/i.test(v.lang))}
 function vGender(v){const n=v.name||'';if(/hila|carmit|הילה|כרמית/i.test(n))return 'f';if(/avri|asaf|אברי|אסף/i.test(n))return 'm';return ''}
-function vLabel(v){const g=vGender(v),nat=/natural|neural/i.test(v.name);const sh=v.name.replace(/\s*-\s*Hebrew.*$/i,'').replace(/^Microsoft\s+/i,'').replace(/\s*\((Natural|Neural)\)/i,'').trim();return `${g==='f'?'קול אישה':g==='m'?'קול גבר':'קול'} · ${sh}${nat?' · טבעי':''}`}
+function vLabel(v){const g=vGender(v),nat=/natural|neural/i.test(v.name);const sh=v.name.replace(/\s*-\s*Hebrew.*$/i,'').replace(/^Microsoft\s+/i,'').replace(/\s+Online/i,'').replace(/\s*\((Natural|Neural)\)/i,'').trim();return `${g==='f'?'קול אישה':g==='m'?'קול גבר':'קול'} · ${sh}${nat?' · טבעי':''}`}
 function vScore(v){const n=v.name;let s=vGender(v)==='f'?0.5:0;if(/natural|neural/i.test(n))s+=6;if(/online/i.test(n))s+=3;if(/premium|enhanced/i.test(n))s+=4;if(/google/i.test(n))s+=2;if(!v.localService)s+=1;return s}
 function bestVoice(){const pref=store.get('voice','');const hv=heVoices();return hv.find(v=>v.voiceURI===pref)||hv.sort((a,b)=>vScore(b)-vScore(a))[0]||null}
 function loadVoices(){
